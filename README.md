@@ -82,7 +82,7 @@ That is all. `apm install` writes these MCP servers into `.mcp.json`:
 
 | Server | What it connects to |
 |---|---|
-| `bannerlord-search-1_2_12`, `-1_3_15`, `-1_4_8` | Game source search per version, on ports 5000-5002 (started by the session-start hook) |
+| `bannerlord-search-1_2_12`, `-1_3_15`, `-1_4_8`, `-1_5_7` | Game source search per version, on ports 5000-5003 (started by the session-start hook) |
 | `bannerlord-game-controller` | GABS, port 8080 |
 | `jetbrains-debugger` | The Rider Debugger MCP plugin, port 29202 |
 | `music-analysis` | `mcp_local_music_analysis`, run by `uvx` |
