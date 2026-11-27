@@ -1,5 +1,7 @@
 # Bannerlord Brain
 
+- [[ws-campaign-ship-selection-requires-body-mesh-physics]] (lesson): Campaign ship click capsules require detailed physics on the tagged body_mesh itself; a collider-only sibling does not satisfy selection or water-effects requirements.
+
 One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; browse by topic below.
 
 ## audio
