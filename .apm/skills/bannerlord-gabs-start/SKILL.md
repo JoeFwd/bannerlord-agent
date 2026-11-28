@@ -58,6 +58,29 @@ The debug run configuration (Step 3) is the user's choice, not the package's:
 Read the `GABP_*` values for Step 2 from the chosen profile. All other steps are
 version-independent.
 
+Also read the profile's `GABS_GAME_ID` and `GABS_BRIDGE_PATH`. Every `gameId: "bannerlord"`
+and `.gabs\bannerlord` below stands for those values; a second-slot profile uses its own.
+
+### Parallel games (one GABP slot per game)
+
+GABS routes each call by game id to one GABP port, and only one process can listen on a port.
+Two games launched with the same port, id and bridge silently share one slot. The first to
+bind it gets every GABS call, and the second never opens its bridge. Symptom: GABS reports
+state such as an open inquiry that a Rider evaluation in your own process contradicts, and
+`Get-NetTCPConnection -OwningProcess <your PID>` shows no listening socket.
+
+- **Before launching**, check the slot is free:
+  `Get-NetTCPConnection -LocalPort <GABP_SERVER_PORT> -State Listen`. If another process owns
+  it, use another slot, or stop and report. Never drive or close someone else's game.
+- **A slot** is a launch profile with its own `GABP_SERVER_PORT`, `GABP_TOKEN`,
+  `GABS_GAME_ID` and `GABS_BRIDGE_PATH` (`~/.gabs/<id>/bridge.json`), plus a matching entry in
+  `~/.gabs/config.json` under `games.<id>` with `gabpPort` set. The GABS server reads
+  `config.json` only at startup, so `games_list` must show the id before you use the slot.
+  If it doesn't, the GABS server needs a restart, which drops every connected game: ask
+  whoever runs it first.
+- **Two agents on one game** works technically, but they fight over speed, menus and dialogs.
+  Only an observer and a driver should share a slot.
+
 ---
 
 ## Step 1 — Check if already running

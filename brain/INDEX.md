@@ -23,6 +23,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[campaign-menu-without-wait-zeroes-ai-dt]] (lesson): In vanilla Campaign.Tick a game menu with !IsWaitActive sets _dt = 0 before TickPartialHourlyAi - the calendar keeps running but no party thinks, so armies abandon sieges and hold; park observers in a wait menu
 - [[caravan-camel-icon-hardcoded]] (lesson): Vanilla CaravanPartyComponent hardcodes item id "camel" for aserai/khuzait-culture caravans; a mod that strips camels gets an NRE in MobilePartyVisual - fix by aliasing the item in XSLT, not C#
 - [[constant-war-peace-loop]] (lesson): IsAtConstantWar short-circuits IsAtWarAgainstFaction before the StanceLink, so MakePeaceAction can never converge - classic infinite "X and Y have made peace" spam
+- [[failed-party-path-retried-every-frame]] (lesson): Vanilla DoAIMove re-runs a FAILED path search every frame (PathLastFace only set on success); an unreachable move target costs one full navmesh A* per frame
 - [[gathering-army-aibehaviorobject-not-target]] (lesson): A gathering Besieger Army's AiBehaviorObject is a gathering fortress, never the siege target, so "targets goal" tests are false while gathering; and vanilla Defender scoring pulls a whole kingdom onto same-kingdom sieges
 - [[invasion-style-party-state-machine-observed]] (reference): Observed phase/threshold behaviour of a CustomSpawns-style invasion party (search, recon, approach, siege abandon at 1.5 strength ratio, cooldown).
 - [[mapfaction-wall-blocks-same-kingdom-hostility]] (lesson): Two clans in the same kingdom cannot be at war in vanilla: MapFaction resolves them to one faction, so clan-pair StanceLinks are dead data.
@@ -35,6 +36,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## campaign-map
 
+- [[nearest-face-search-av-on-excluded-start-face]] (lesson): GetNearestFaceCenterForPositionWithPath native-AVs when the start face's terrain is excluded; pass NavigationType.All's list like vanilla, or nudge to a last valid position.
 - [[english-localization-uses-inline-source]] (lesson): English renders inline TextObject source; matching IDs in an English source catalogue do not override native C# dialogue literals.
 
 - [[wanderer-introduction-hardcodes-imperial-capital]] (lesson): Bannerlord 1.5.7 wanderer introductions dereference town_ES4 for IMPERIALCAPITAL; removing that settlement crashes before backstory selection.
