@@ -140,6 +140,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## missions-battles
 
+- [[field-battle-spawn-outside-walk-area-deployment-nre]] (lesson): Battle-set spawn entities outside the walk_area give a degenerate deployment zone, and the first agent spawn NREs in MBMath.IntersectRayWithPolygon via DefaultTeamDeploymentPlan.GetPathDeploymentBoundaryIntersection
 - [[agent-apply-damage-model-decorator]] (lesson): AgentApplyDamageModel.CalculateDamage is non-virtual but dispatches every step through MissionGameModels.Current, so a decorator added with AddModel can override ApplyGeneralDamageModifiers etc. - no Harmony patch needed
 - [[formation-detachments-includes-strategicareas]] (lesson): Formation.Detachments is not a machine list - ArrangementOrder.TickOccasionally keeps joining every StrategicArea near the formation's OrderPosition, so sizing a crew pool off Detachments.Count runs away
 - [[formation-transferunits-selective-pop-uses-stale-orderposition]] (lesson): Formation.TransferUnits with useSelectivePop pops the units nearest the TARGET formation's OrderPosition, and an empty target's order position is stale-copied from the source on first transfer
