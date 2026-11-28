@@ -1,5 +1,16 @@
 # JetBrains Rider Debugger — Tips and Gotchas
 
+## Never use `wait_for_pause`
+
+Do not call `mcp__jetbrains-debugger__wait_for_pause`. It blocks the whole turn, it can't tell a
+dead or frozen game from "breakpoint not hit yet", and it never sees a native error dialog (a
+D3D "device suspended" box or an access-violation popup doesn't pause the CLR debugger). Instead,
+after each game action poll `get_debug_session_status` (`paused` vs `running`), and check
+`Get-Process Bannerlord` (a `MainWindowTitle` of `ERROR` means a native error dialog is up) and
+`games_status`.
+
+---
+
 ## Conditional breakpoints
 
 ### `&&` is not a valid format specifier
@@ -39,7 +50,7 @@ attribute it to the one you were filtering for.
 
 **Cause:** the condition travels through an XML layer on its way to Rider. Any `<`, `>` or `&`
 comes back out as `&lt;`, `&gt;`, `&amp;`. Read the `condition` field echoed in the
-`set_breakpoint` / `wait_for_pause` response — if it shows `&amp;&amp;` or `&lt;`, the condition
+`set_breakpoint` / `get_debug_session_status` response — if it shows `&amp;&amp;` or `&lt;`, the condition
 is already corrupt. A corrupt condition is not always reported as an error; it is often just
 dropped, and `hitCount` stays `0` while the breakpoint keeps pausing.
 
@@ -149,7 +160,7 @@ The project settings name a known-good anchor line; otherwise pick an unconditio
 mod `OnTick`/`OnApplicationTick` override (not behind an early `return`). Mod source binds cleanly
 with no decompiled-path pain, and a main-thread tick has the whole campaign object graph in scope.
 
-Loop: `set_breakpoint` → `wait_for_pause` → all your `evaluate_expression` / `set_variable` calls at
+Loop: `set_breakpoint` → poll `get_debug_session_status` until `paused` → all your `evaluate_expression` / `set_variable` calls at
 that one pause → **`remove_breakpoint` FIRST** → `resume_execution`. Skipping the removal is exactly
 how the soft-lock confound above gets created. While paused, the game is frozen and GABS
 `bannerlord.*` calls will not respond — that is expected, not a failure.

@@ -1,6 +1,10 @@
 # Bannerlord Brain
 
+- [[horse-nighttime-speed-penalty]] (lesson): Outdoor horses receive a 10 percent nighttime speed penalty; inspect scene time and environment speed factor before blaming battlefield terrain.
+
 - [[ws-campaign-ship-selection-requires-body-mesh-physics]] (lesson): Campaign ship click capsules require detailed physics on the tagged body_mesh itself; a collider-only sibling does not satisfy selection or water-effects requirements.
+
+- [[banner-effect-id-must-match-runtime-registry]] (lesson): Stale banner effect ids resolve to null and crash deployment captain tooltips; 1.5.7 uses IncreasedMeleeDamageAgainstMountedTroops.
 
 One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; browse by topic below.
 
@@ -37,10 +41,10 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 ## campaign-map
 
 - [[nearest-face-search-av-on-excluded-start-face]] (lesson): GetNearestFaceCenterForPositionWithPath native-AVs when the start face's terrain is excluded; pass NavigationType.All's list like vanilla, or nudge to a last valid position.
+
 - [[english-localization-uses-inline-source]] (lesson): English renders inline TextObject source; matching IDs in an English source catalogue do not override native C# dialogue literals.
 
 - [[wanderer-introduction-hardcodes-imperial-capital]] (lesson): Bannerlord 1.5.7 wanderer introductions dereference town_ES4 for IMPERIALCAPITAL; removing that settlement crashes before backstory selection.
-
 - [[campaign-model-seams-for-encounters-and-access]] (reference): Public GameModel overrides that let a mod change encounters, settlement access and army creation without Harmony.
 - [[clan-createclan-cadet-spinoff-recipe]] (howto): How to spin a runtime clan off an existing clan in 1.4: Clan.CreateClan, set leader, move the hero, and join the parent kingdom.
 - [[runtime-overlay-on-map-terrain]] (lesson): Paint runtime colours over map terrain with small vertex-coloured meshes on vertex_color_mat; decals reject runtime textures and AddTriangle cost is quadratic in mesh size.
@@ -103,6 +107,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[debugger-pause-kills-gabp-game]] (lesson): Pausing Bannerlord in a JetBrains debugger for more than ~30s while GABS is connected makes the game exit silently on resume; GABS also deletes bridge.json on disconnect
 - [[rider-hot-reload-edits-running-game]] (lesson): Saving a .cs file during a Rider debug session hot-reloads it into the live game; state left by the old code (caches, array sizes) can make the new code throw and kill the session.
 - [[evaluate-in-debugger-without-freezing-the-game]] (lesson): Never put logging breakpoints (or {this} log messages) on per-frame paths; let the battle run, then take snapshots from a throttled once-per-second main-thread anchor and check Mission.Current.CurrentTime advanced
+- [[gpu-device-suspended-is-environmental]] (lesson): The D3D11 "GPU device instance has been suspended" dialog is a system-wide GPU reset (here, a second Bannerlord compiling shaders under memory pressure), not a mod or scene bug; re-test alone before blaming the scene.
 - [[gabs-load-save-forbidden]] (lesson): Never use the GABS core/load_save tool - from a running campaign it hung the loading screen forever; load saves through the in-game Load Game menu
 - [[gabs-on-1-4-7]] (howto): GABS/GABP works on Bannerlord 1.4.7 with the stock v1.3.13 DLL once MCM and UIExtenderEx are installed and module order is right; old per-version path tables are outdated
 - [[gabs-start-launches-wrong-install]] (lesson): A GABS games_start pointed at an obsolete install produced a phantom "crash on save load" defect; the MCP server caches config at startup, and a pinned port means no bridge.json is written
@@ -123,6 +128,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[cannonball-pile-white-is-ao-coef]] (lesson): Washed-out white spheres on a stone_pile_deformer material trace to the Ambient Occlusion Coef, not the diffuse/specular textures
 - [[fbx-edits-need-tpac-reimport]] (lesson): Editing a source FBX changes tool renders at once but the game loads the compiled _geo.tpac - re-import through the Modding Kit before trusting in-game results; shipped tpacs can be mirrored vs their FBX
 - [[fbx-import-root-package-path-error]] (lesson): Modding Kit refused a NEW FBX at the AssetSources root ("Package path must contain /Assets/ element"); the same FBX in an AssetSources subfolder imported fine
+- [[fbx-import-unique-internal-names]] (lesson): An FBX that reuses existing mesh names imports as an EMPTY package, and reimport keeps obsolete skeletons and animations. Use unique internal names for additive imports. 184 morph keys for 200 frames is normal
 - [[fbx-reexport-must-preserve-material-names]] (incident): A Blender FBX re-export renamed materials (wood -> wood.001); restore exact material names and slot mapping or the compiled asset changes.
 - [[invisible-mesh-is-scale-not-shader]] (lesson): A mesh that renders in the modding tool but is invisible in game is usually millimetre-scale; measure the compiled tpac bbox (LZ4-compressed geometry) first, and fix via meta_mesh_component scale
 - [[material-without-use-specular-looks-matte]] (lesson): A material whose saved flags omit use_specular samples no specular map, so identical textures still look matte; metallic versus standard workflow also changes reflection.
@@ -130,6 +136,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[nested-prefab-definitions-need-prefab-links]] (lesson): Loose editor nested prefabs need prefab_link identities on scripts, entities and components; XML well-formedness alone does not prevent native startup crashes.
 - [[reimport-keeps-second-material]] (lesson): Modding Tools FBX reimport rebinds the primary material (slot 1) by FBX name but keeps the stale SecondMaterial (slot 2) GUID; audit slots separately and judge "white mesh" from slot 1
 - [[tpac-material-binding-trailer]] (lesson): A mesh's material binding is a length-prefixed name in the _geo.tpac trailer; "default" means no material was bound and the mesh renders flat grey - fix it in the Modding Tools, never by binary patching
+- [[tpac-png-export-drops-bc1-alpha]] (lesson): TpacTool v1.3 PNG exports can lose BC1 cutout alpha; validate actual alpha pixels or preserve the original DDS before reimporting billboard textures.
 
 ## missions-battles
 
@@ -138,11 +145,15 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[formation-transferunits-selective-pop-uses-stale-orderposition]] (lesson): Formation.TransferUnits with useSelectivePop pops the units nearest the TARGET formation's OrderPosition, and an empty target's order position is stale-copied from the source on first transfer
 - [[lordshall-defender-slots-filtered-by-navmesh]] (reference): In the lord's-hall siege mission, archer spawn helpers are kept only if on an enabled navmesh face, and SpawnTroops dereferences the chosen slot with no null check.
 - [[vanilla-blow-damage-formula]] (reference): DefaultStrikeMagnitudeModel.ComputeRawDamage - 50/(50+armour) scaling plus a flat armour subtraction per damage type (cut 0.5, pierce 0.33, blunt 0.2) blended by blunt factor; makes high armour near-immune to cuts
+- [[hideout-mission-runs-in-stealth-mode]] (lesson): HideoutMissionController puts the whole hideout mission in MissionMode.Stealth (decompiled as (MissionMode)4), yet agents still spawn with battle equipment
 
 ## modding-tools-editor
 
 - [[animation-clip-rename-breaks-resources]] (lesson): Renaming a freshly authored animation clip in the Modding Kit (1.4.8) produced invalid resource resolution and unusable caches; keep the autogenerated clip name.
 - [[bannerlord-source-mcp-1_4_6-workaround]] (howto): When several Bannerlord source-search MCP servers (one per game version) are configured but only the oldest registers as a tool, reach the others by POSTing JSON-RPC straight to their port
+- [[editor-copy-asset-across-modules]] (howto): Copy another module's material into this module with Duplicate, Rename, context-menu Cut and Paste (Ctrl+X fails). Also: the multi-file picker truncates at about 255 characters, the changed-file popup can miss files, and the inspector auto-fills _n/_s
+- [[editor-rename-drops-texture-cache]] (lesson): A native rename deletes the texture's .rdc. Reimport and Save do not rebuild it; an editor restart does. "File read failed! verify your installation" means that cache file is missing
+- [[material-texture-pick-native-av]] (lesson): Picking a texture for a material slot crashed the editor at Native.dll+0x907ca8 (unchecked name lookup). Fixed by renaming the texture via a temporary name to lowercase, then restarting. Check Event 1000 as well as the RGL log
 - [[navmesh-studio-tool]] (reference): The user's navmesh studio (env BANNERLORD_NAVMESH_STUDIO) - read/edit/generate suite for any scene navmesh.bin; usage, limits (terrain-only generate, no weld, GUI cannot add faces) and launch gotcha
 - [[submodule-source-recovery-by-decompile-diff]] (howto): How to recover and verify lost C# source from deployed DLLs - ilspycmd -p, then diff decompile-vs-decompile of the live build to cancel decompiler noise; grep binaries case-insensitively
 
@@ -243,7 +254,9 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[ws-sail-vertex-paint-pins]] (lesson): Cloth pinning lives in per-vertex colour - alpha 0 pins, blue 0 marks the border ring; sails with only the top pinned fly up like flags in wind. TpacTool prints Color as BGRA
 - [[ws-ship-ballista-prefab-requirements]] (reference): Entity tree a Ballista/ShipBallista needs (navel, body, skeleton, projectile tagged MissileItemID, leaving-position sibling, Pilot, camera, targeting), axis conventions, hardcoded sounds and damage path
 - [[ws-ship-deck-stairs-need-collision]] (lesson): A ship navmesh ramp to a raised deck needs physics-only bo_editor_cube treads (unit box, z 0..1) under it or agents fall through or stall
+- [[ws-ship-editor-authoring-steps]] (howto): Four ship steps exist only as editor buttons: SaveNavMeshFromLocal (a raw navmesh.bin is not the runtime asset), Volume_generator floaters plus EditorShipPhysics, the Cloth Editor save (ShipClothFixer is not a bake), and the SDF water clip
 - [[ws-ship-navmesh-boarding-face-rules]] (lesson): NavalDLC ship navmesh boarding ids (NMG9 g3, 1..50) must each be on exactly ONE face with at least one unshared edge, and every attachment machine must sit inside the face with its id; split quads are suspected of a native AV in boarding melee; plus general hand-built ship navmesh conformity rules
+- [[ws-ship-rudder-and-burning-prefab]] (reference): ShipControllerMachine prefers a 'controller' child over a tagged rudder, so tiller ships need their own blade driver. ShipBurningSystem needs explicit parent tags, contiguous node indices and BurningSoundNodes
 - [[ws-ship-upgrade-slot-mechanism]] (reference): How War Sails turns hull slots into prefab children - upgrade_slot tag + hull tag_id key + slot_prefab_child_id, base/platform, XML load ids, culture and AI upgrade rules
 
 ## xml-data
