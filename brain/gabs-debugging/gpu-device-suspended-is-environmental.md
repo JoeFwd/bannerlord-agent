@@ -26,8 +26,19 @@ Evidence (2026-11-28, live 1.5.7, AMD RX 6700, 10 GB VRAM):
 - No CLR exception was thrown, so Rider never paused. The only signs were the dialog and the
   process `MainWindowTitle` changing to `ERROR`.
 
-How to apply: before a long playtest, check that only one Bannerlord is running
-(`Get-Process Bannerlord`). If parallel GABS slots are in use, expect this failure under memory
-pressure.
+Second reproduction (same day, same machine): game A was idle at the main menu, about 4 GB
+working set. Game B was launched from a private worktree game copy. 90 s into B's boot, while it
+loaded module prefab XMLs, both died in the same millisecond:
+- B logged `Application crashed because it could not get new memory from the operating system`
+  (a ~2.6 MB request), then `0xC0000005`. System RAM still had 6 GB free and 13 GB of commit free,
+  so the failed allocation was GPU memory, not RAM.
+- A logged `rglGPU_device_d3d11::create_depth_texture - The GPU device instance has been suspended`.
+
+So two Bannerlord instances on a 10 GB card is not a viable setup, even with one sitting idle at
+the menu. Booting a second one can take the first down with it.
+
+How to apply: run one Bannerlord at a time on a 10 GB card. Before launching a playtest game, check
+that `Get-Process Bannerlord` shows nothing. If one is already running, stop it or use it; never
+launch a second. Parallel GABS slots need a second GPU or a second machine.
 
 Related: [[dead-game-looks-like-unhit-breakpoint]], [[rider-eval-pause-looks-like-hang]]
