@@ -35,6 +35,10 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## campaign-map
 
+- [[english-localization-uses-inline-source]] (lesson): English renders inline TextObject source; matching IDs in an English source catalogue do not override native C# dialogue literals.
+
+- [[wanderer-introduction-hardcodes-imperial-capital]] (lesson): Bannerlord 1.5.7 wanderer introductions dereference town_ES4 for IMPERIALCAPITAL; removing that settlement crashes before backstory selection.
+
 - [[campaign-model-seams-for-encounters-and-access]] (reference): Public GameModel overrides that let a mod change encounters, settlement access and army creation without Harmony.
 - [[clan-createclan-cadet-spinoff-recipe]] (howto): How to spin a runtime clan off an existing clan in 1.4: Clan.CreateClan, set leader, move the hero, and join the parent kingdom.
 - [[runtime-overlay-on-map-terrain]] (lesson): Paint runtime colours over map terrain with small vertex-coloured meshes on vertex_color_mat; decals reject runtime textures and AddTriangle cost is quadratic in mesh size.
