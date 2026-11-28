@@ -246,6 +246,8 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## xml-data
 
+- [[gametext-xslt-runs-before-paired-xml]] (lesson): Each registered resource transforms the accumulated XML before its own XML definitions merge; validators must preserve that order.
+
 - [[authored-genealogy-cycles-overflow-the-stack]] (incident): A hero listed as his own father in authored XML makes any recursive ancestry walk recurse until a StackOverflow, which .NET cannot catch.
 - [[bannerlord-xml-load-abort-semantics]] (reference): MBObjectManager.LoadXml has no try/catch - one bad node silently kills every object after it in the merged document; classic cause of cascading NREs
 - [[reused-culture-needs-complete-data]] (lesson): Reusing a vanilla culture id for new content crashes in kingdom init, hero creation and patrol spawning when the culture lacks policies, notable templates or patrol templates.
