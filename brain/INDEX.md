@@ -10,6 +10,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## audio
 
+- [[psai-missing-culture-battle-theme-silence]] (lesson): A replacement soundtrack lacking vanilla's culture battle themes (pagan/combat/nord ids) leaves some battles silent.
 - [[ws-psai-duplicate-ids-with-native-soundtrack]] (lesson): Keeping native music alongside a mod soundtrack crashes at startup when the mod reuses Native theme/segment ids with an empty ModuleIdPrefix.
 
 ## banners-heraldry
