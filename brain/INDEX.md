@@ -242,6 +242,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## war-sails-naval
 
+- [[navalraid-village-sp-player-needs-raid-levels]] (lesson): A *_navalraid village copy must tag sp_player with land_raid/naval_raid levels, or peaceful visits spawn the player at scene origin (0,0,0), usually in the sea.
 - [[seaborne-raid-scene-requirements]] (reference): What a village scene needs for sea-side raids: levels, navmesh faces, landing points, and world-map drop-offs.
 - [[seaborne-village-raid-scene-checklist]] (howto): Acceptance checklist for turning a village mission scene into a War Sails seaborne-raid variant, plus the map-side requirement that makes a village sea-accessible at all.
 - [[war-sails-sail-cloth-requirements]] (howto): Sail cloth works only when the sail has saved Cloth Editor settings and the mission sail has a banner child; values and shortcuts that were verified.
