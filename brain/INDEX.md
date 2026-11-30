@@ -109,6 +109,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[rider-hot-reload-edits-running-game]] (lesson): Saving a .cs file during a Rider debug session hot-reloads it into the live game; state left by the old code (caches, array sizes) can make the new code throw and kill the session.
 - [[evaluate-in-debugger-without-freezing-the-game]] (lesson): Never put logging breakpoints (or {this} log messages) on per-frame paths; let the battle run, then take snapshots from a throttled once-per-second main-thread anchor and check Mission.Current.CurrentTime advanced
 - [[gpu-device-suspended-is-environmental]] (lesson): The D3D11 "GPU device instance has been suspended" dialog is a system-wide GPU reset (here, a second Bannerlord compiling shaders under memory pressure), not a mod or scene bug; re-test alone before blaming the scene.
+- [[gabs-auto-pauses-on-pursuit]] (lesson): The GABS bridge mod stops the campaign clock when a hostile party starts chasing the player - a bare-map stop with no UI is the bridge, not vanilla
 - [[gabs-load-save-forbidden]] (lesson): Never use the GABS core/load_save tool - from a running campaign it hung the loading screen forever; load saves through the in-game Load Game menu
 - [[gabs-on-1-4-7]] (howto): GABS/GABP works on Bannerlord 1.4.7 with the stock v1.3.13 DLL once MCM and UIExtenderEx are installed and module order is right; old per-version path tables are outdated
 - [[gabs-start-launches-wrong-install]] (lesson): A GABS games_start pointed at an obsolete install produced a phantom "crash on save load" defect; the MCP server caches config at startup, and a pinned port means no bridge.json is written
@@ -239,6 +240,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 ## ui-gauntlet
 
 - [[banner-editor-shield-texture-nre]] (incident): BannerEditorView.OnNewBannerReadyForShield can throw an intermittent vanilla NRE at character-creation age selection via the thumbnail cache.
+- [[custom-screen-over-campaign-map-pitfalls]] (lesson): A mod screen pushed over MapScreen: VerticalBottomToTop reverses lists, TickEvent is dead while paused, the campaign keeps running under it, and TopScreen is MapScreen is true over menus.
 - [[gauntlet-sprite-atlas-repack-workflow]] (howto): How to add sprites to a Gauntlet atlas tpac: decompose, add PNGs at exact sizes, repack, update SpriteData.
 
 ## war-sails-naval
