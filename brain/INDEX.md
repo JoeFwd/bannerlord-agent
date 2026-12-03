@@ -2,7 +2,7 @@
 
 - [[horse-nighttime-speed-penalty]] (lesson): Outdoor horses receive a 10 percent nighttime speed penalty; inspect scene time and environment speed factor before blaming battlefield terrain.
 
-- [[ws-campaign-ship-selection-requires-body-mesh-physics]] (lesson): Campaign ship click capsules require detailed physics on the tagged body_mesh itself; a collider-only sibling does not satisfy selection or water-effects requirements.
+- [[ws-campaign-ship-selection-requires-body-mesh-physics]] (lesson): Campaign ship click capsules need a physics body on the tagged body_mesh (X/Y bounds only); use a disabled hull-shape copy there, never move the visual offset onto meta_mesh_component position (crews sink into the deck).
 
 - [[banner-effect-id-must-match-runtime-registry]] (lesson): Stale banner effect ids resolve to null and crash deployment captain tooltips; 1.5.7 uses IncreasedMeleeDamageAgainstMountedTroops.
 
@@ -257,6 +257,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[ws-one-siege-weapon-per-ship]] (lesson): MissionShip supports exactly one ranged siege weapon - InitializeLists keeps the LAST RangedSiegeWeapon found; crewing, ammo, raid-disable and direct control all use it
 - [[ws-sail-cloth-params-frozen]] (lesson): FIXED 2026-10-02 - sail cloth meshes keep importer-default cloth params (anchor 1, wind 1, damping 0.95) so the cloth is near-rigid; vanilla square_sail_a uses anchor 0, wind 15, damping 0.2; a fresh FBX import has no cloth settings at all
 - [[ws-sail-vertex-paint-pins]] (lesson): Cloth pinning lives in per-vertex colour - alpha 0 pins, blue 0 marks the border ring; sails with only the top pinned fly up like flags in wind. TpacTool prints Color as BGRA
+- [[ws-ship-ai-barriers]] (reference): Ships keep AI on deck with a barrier_holder of _barrier_ai_04x04m_nested walls (bo_barrier, ai_limiter, x-centred, rising from origin); hidden only on abandonment; attachment points carry their own connection_barrier that drops while bridged
 - [[ws-ship-ballista-prefab-requirements]] (reference): Entity tree a Ballista/ShipBallista needs (navel, body, skeleton, projectile tagged MissileItemID, leaving-position sibling, Pilot, camera, targeting), axis conventions, hardcoded sounds and damage path
 - [[ws-ship-deck-stairs-need-collision]] (lesson): A ship navmesh ramp to a raised deck needs physics-only bo_editor_cube treads (unit box, z 0..1) under it or agents fall through or stall
 - [[ws-ship-editor-authoring-steps]] (howto): Four ship steps exist only as editor buttons: SaveNavMeshFromLocal (a raw navmesh.bin is not the runtime asset), Volume_generator floaters plus EditorShipPhysics, the Cloth Editor save (ShipClothFixer is not a bake), and the SDF water clip
