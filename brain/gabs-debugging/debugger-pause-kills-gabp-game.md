@@ -5,7 +5,7 @@ type: lesson
 topic: gabs-debugging
 tags: [gabs, gabp, debugger, rider, breakpoint, timeout]
 sources: [memory/debugger-pause-kills-gabp-game.md]
-updated: 2026-10-18
+updated: 2026-12-07
 ---
 
 # A long debugger pause kills a GABS-connected game
@@ -23,4 +23,6 @@ GABS disconnect cleanup also deletes `<configDir>/bannerlord/bridge.json`, so `g
 - After any GABP disconnect, rewrite bridge.json before reconnecting.
 
 **The reverse loop:** with the IDE's exception breakpoints enabled, GABS's own first-chance socket exceptions (`ObjectDisposedException` in `NetworkStream.EndWrite` on a worker thread after a 30 s poll timed out) freeze the game; a tight poll loop plus exception breakpoints means one timeout freezes it for good. Poll rarely (>=60 s) with exception breakpoints on, and stop pollers as soon as GABP reports "connection closed". Resuming is user-only: `resume_execution` is denied by the auto-mode classifier.
+
+**The actual killer (captured 2026-12-07, GABS v1.3.13, 1.5.7):** after the client has closed the socket, the game's late reply throws `InvalidOperationException: Connection is not active` in `Lib.GAB.Transport.TcpConnection.SendMessageAsync`. That runs via `GabpServer.SendErrorResponseAsync` inside the async void `GabpServer.OnMessageReceived` on a thread-pool thread. Nothing catches it, so the process dies; rgl_log_errors shows the unhandled-exception stack. A debugger pause is not needed: any long main-thread block works. Here it was a melee tournament load compiling shaders while a GABS call was in flight. Under Rider the death is delayed: it pauses first on the `ObjectDisposedException` and then on its `ExceptionDispatchInfo` rethrow, and resuming past those lets the process die. Make no GABS call while a mission, battle, tournament or save is loading. Poll the rgl log from the shell until the new screen is up (`TopScreen: MissionScreen`).
 

@@ -30,4 +30,12 @@ Check this first when a scene is missing trees in some seasons ([[terrain-flora-
 
 The editor warns "terrain texture snow_a_s without 'for_terrain' flag at one of its layers" and asserts `texture_array_index < required_sizes_for_texture_arrays.size()` in `rglTerrain_shader_generator.cpp:1508`. With a full `snow_a` winter set (`_d`, `_n`, `_s`, `_h`) plus winter flora, `dadg_joust_v3` crashed the editor on the winter switch. Dropping the `specularmap snow_a_s` line from every winter layer removed both the warning and the crash. Use `_d`, `_n` and `_h` only, like the `snow_a_footprint` set. The same scene without the winter flora loaded fine with the warning, so the flora is part of the trigger.
 
+## Season tint overrides must match the layer's albedo mode
+
+A season block can override `albedo_factor_color` while inheriting summer's `albedo_factor_mode`. Mode 1 uses a tiny scale (about 0.03 to 0.16). Mode 2 uses about 0.3 to 1.0. A coastal village layer had a summer mode-1 tint of `0.053, 0.060, 0.000`, and fall and spring overrode it with mode-2-sized values (`0.459, 0.500, 0.431` and `0.255, 0.586, 0.320`). The grass washed out white in fall and mint-cyan in spring. Removing the two overrides fixed both (confirmed in the editor, 2026-12-05). Mesh-blend flag differences between seasons were a red herring.
+
+## Keep `is_flora_layer` the same in every season
+
+A layer that is flora-only in summer (`is_flora_layer="true"`, often holding `vtstt_*` textures that lack the `for_terrain` flag) but painted in other seasons draws those textures onto the ground as dark hatched squares. Set the flag the same in all four seasons.
+
 Related: [[terrain-flora-weight-offset-threshold]], [[flora-bin-flr2-format]]

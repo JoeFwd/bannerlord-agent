@@ -105,22 +105,27 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[cdb-native-av-capture-method]] (howto): How to capture and read a native access violation in TaleWorlds.Native using cdbX64 without Rider, including the non-invasive sampling variant.
 - [[clr-exception-breakpoints-needed-to-catch-silent-death]] (howto): Without CLR exception breakpoints a managed crash in Bannerlord leaves no dump and no log; set them (and a stop-on-first-chance AV capture for native faults).
 - [[dead-game-looks-like-unhit-breakpoint]] (lesson): A dead game looks exactly like a breakpoint that has not fired; poll Get-Process/games_status/debug session at least every 60s during any wait, and collect death evidence once the process is gone.
-- [[debugger-pause-kills-gabp-game]] (lesson): Pausing Bannerlord in a JetBrains debugger for more than ~30s while GABS is connected makes the game exit silently on resume; GABS also deletes bridge.json on disconnect
+- [[debugger-pause-kills-gabp-game]] (lesson): Pausing Bannerlord in a JetBrains debugger for more than ~30s while GABS is connected makes the game exit silently on resume; GABS also deletes bridge.json on disconnect; root cause is an unhandled "Connection is not active" in Lib.GAB async void OnMessageReceived, also hit by a GABS call during a shader-compiling mission load
 - [[rider-hot-reload-edits-running-game]] (lesson): Saving a .cs file during a Rider debug session hot-reloads it into the live game; state left by the old code (caches, array sizes) can make the new code throw and kill the session.
 - [[evaluate-in-debugger-without-freezing-the-game]] (lesson): Never put logging breakpoints (or {this} log messages) on per-frame paths; let the battle run, then take snapshots from a throttled once-per-second main-thread anchor and check Mission.Current.CurrentTime advanced
 - [[gpu-device-suspended-is-environmental]] (lesson): The D3D11 "GPU device instance has been suspended" dialog is a system-wide GPU reset (here, a second Bannerlord compiling shaders under memory pressure), not a mod or scene bug; re-test alone before blaming the scene.
 - [[gabs-auto-pauses-on-pursuit]] (lesson): The GABS bridge mod stops the campaign clock when a hostile party starts chasing the player - a bare-map stop with no UI is the bridge, not vanilla
 - [[gabs-load-save-forbidden]] (lesson): Never use the GABS core/load_save tool - from a running campaign it hung the loading screen forever; load saves through the in-game Load Game menu
+- [[gabs-load-save-in-campaign-hangs-gamestatemanager]] (lesson): GABS load_save inside a campaign starts the new game on the old, unticked GameStateManager (SandBoxGameManager stuck at step 0); vanilla pops the screen, cleans states and switches to the global manager first; load from the main menu
+- [[hung-game-sampling-with-cdb]] (howto): Sample a hung game with cdb -pv (~12 s per stack sample, ~56 s full dump to a drive with space) plus SOS heap queries; dotnet-trace/dotnet-dump do not apply to .NET Framework 4.7.2; PerfView needs elevation
+- [[gabs-test-harness-traps]] (reference): Stale module ids boot plain Native silently, BetterExceptionWindow must follow Harmony or ButterLib blocks with a modal, GABS core/new_game picks the vanilla Sandbox option, a hung game leaves room for only one more
 - [[gabs-on-1-4-7]] (howto): GABS/GABP works on Bannerlord 1.4.7 with the stock v1.3.13 DLL once MCM and UIExtenderEx are installed and module order is right; old per-version path tables are outdated
 - [[gabs-start-launches-wrong-install]] (lesson): A GABS games_start pointed at an obsolete install produced a phantom "crash on save load" defect; the MCP server caches config at startup, and a pinned port means no bridge.json is written
 - [[gabs-ui-driving-traps]] (reference): Small GABS UI-driving traps: arguments key name, save-list widgets, crafting-screen saves, click_widget exceptions, missing MCM.
 - [[resuming-from-first-chance-exception-kills-process]] (lesson): Resuming after a paused vanilla first-chance NRE (NavalDLC, PatrolParty) can silently kill the game, so inspect and stop instead.
 - [[rider-breakpoint-condition-no-ampersand]] (howto): In Rider conditional breakpoints `&&` is parsed as a format specifier; use null-conditional operators instead, and find bad XML with a conditional breakpoint in LoadXml.
+- [[rider-skips-exception-caught-by-reflection-invoke]] (lesson): Rider does not stop on an NRE thrown from a Gauntlet UI command or other reflection-invoked method (CORDBG_E_CODE_NOT_AVAILABLE in idea.log, auto-resume, game dies); read rgl_log_errors and use a line breakpoint
 - [[rider-eval-pause-looks-like-hang]] (lesson): A debugger pause (breakpoint, first-chance exception, eval) stops the whole game process and makes GABS calls time out, which looks exactly like a hang.
 
 ## harmony-patching
 
 - [[early-patching-encounter-menu-behavior-static-ctor]] (incident): Patching EncounterGameMenuBehavior members during OnSubModuleLoad forces its static constructor, which calls GameTexts.FindText before it is initialised, giving a TypeInitializationException on save load.
+- [[harmony-prefix-hidden-by-jit-inlining]] (lesson): A prefix on a small method can be inlined into an already-patched caller and never run in Release, yet run under a debugger; patch a non-inlinable choke point and verify without a debugger
 - [[harmony-patch-failure-kills-game-silently]] (lesson): An exception while applying a Harmony patch in OnSubModuleLoad (e.g. AmbiguousMatchException from AccessTools.Method on an overloaded method) exits Bannerlord with no log, dump or debugger pause; test patches offline first
 
 ## meshes-textures-assets
@@ -136,6 +141,8 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[material-without-use-specular-looks-matte]] (lesson): A material whose saved flags omit use_specular samples no specular map, so identical textures still look matte; metallic versus standard workflow also changes reflection.
 - [[mesh-material-from-later-module-warning]] (lesson): Editor "Unable to find material for mesh X.N" = submesh N binds a material from a module that loads later; move the mesh package (.tpac + .rdc) into the material's module, since scenes can place meshes from any module
 - [[nested-prefab-definitions-need-prefab-links]] (lesson): Loose editor nested prefabs need prefab_link identities on scripts, entities and components; XML well-formedness alone does not prevent native startup crashes.
+- [[override-mesh-module-material-warning]] (lesson): A module mesh replacing a vanilla mesh by name warns "Unable to find material" for every submesh bound to the module's own materials; rename the meshes and redefine the vanilla prefab under its own name
+- [[override-material-texture-name-order]] (lesson): Editor applies a module's vanilla-name overrides alphabetically; an override material whose own texture sorts after it pops "Unable to find Diffuse Texture"; rename the texture in the Resource Browser (keeps GUID)
 - [[reimport-keeps-second-material]] (lesson): Modding Tools FBX reimport rebinds the primary material (slot 1) by FBX name but keeps the stale SecondMaterial (slot 2) GUID; audit slots separately and judge "white mesh" from slot 1
 - [[tpac-material-binding-trailer]] (lesson): A mesh's material binding is a length-prefixed name in the _geo.tpac trailer; "default" means no material was bound and the mesh renders flat grey - fix it in the Modding Tools, never by binary patching
 - [[tpac-png-export-drops-bc1-alpha]] (lesson): TpacTool v1.3 PNG exports can lose BC1 cutout alpha; validate actual alpha pixels or preserve the original DDS before reimporting billboard textures.
@@ -195,6 +202,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[party-component-owned-identity-pattern]] (decision): Persist per-party custom state on the PartyComponent itself, rebuild any registry at first tick, and never persist derived data.
 - [[saveable-type-definer-ids]] (lesson): Each mod needs its own SaveableTypeDefiner base id and must keep ids stable; custom decision outcomes use consecutive ids.
 - [[vanilla-save-container-definitions]] (howto): Vanilla SaveableCampaignTypeDefiner already registers most common generic containers; check it with ilspycmd before adding ConstructContainerDefinition to a mod's definer
+- [[truncated-save-source-array-not-long-enough]] (lesson): "Source array was not long enough" right after "LoadContext::Load Strings" means the .sav is truncated; confirm the deflate stream ends early.
 
 ## scenes-xscene
 
@@ -202,6 +210,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[flora-bin-flr2-format]] (reference): flora.bin (FLR2) record layout and the ground-clearance caveat when transplanting flora.
 - [[joust-scene-generation-from-donor-scene]] (howto): Generating a joust/tournament scene from a donor scene plus a navmesh produced through the navmesh studio API.
 - [[missing-commonareamarker-crash]] (lesson): A town scene whose common_area_N entities lost their CommonAreaMarker script registers zero common areas and crashes a civilian mission ~4 s in (AV reading 0x128 in TaleWorlds.Native); restore the script block
+- [[prison-break-stealth-scene-requirements]] (lesson): Since 1.5 the prison break is a stealth mission; its scene needs sp_prison_break, sp_prison_break_prisoner and ≥8 DynamicPatrolAreaParent/PatrolPoint areas each for stealth_agent and prison_break_reinforcement_point on the prison_break level.
 - [[ok01-orientation-and-palette-traps]] (lesson): OK01 vertex and node order are transposed relative to ZGR6, masks are per-node unions, and the layer palette is sparse and keyed by name prefix.
 - [[ok01-terrain-ed-format]] (reference): OK01 terrain_ed.bin (editor-only terrain source) layout: header, column-major nodes, normals, heights, sparse weight layers.
 - [[raycast-collision-roots-must-follow-relocated-art]] (lesson): Selection colliders (bo_sphere_collider, raycast-only) on campaign settlements keep stale positions when art is compacted; relocate them with the art.
@@ -213,6 +222,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[scene-transforms-lack-mesh-bounds]] (lesson): Scene (xscene) entity transforms give origins/yaw/scale but no mesh extents; nested entities compose parent transforms and some use non_orthogonal_rotation_mat, so bridge spans and building footprints cannot be derived from scene data alone.
 - [[scene-water-authoring]] (reference): Scenes get water from a global water_properties plane or from local water_plane/water_body entities; 1.4.8 added choppiness and a non-naval material override; a terrain re-save can silently drop rivers.
 - [[siege-scene-hard-requirements]] (reference): What a campaign siege scene needs to load and function, ordered by failure risk.
+- [[reimported-vanilla-texture-loses-for-terrain-flag]] (lesson): A mod's re-import of a vanilla texture overrides it with default flags, dropping for_terrain; terrain using it shows white/dark squares, editor warns, can crash on a season switch
 - [[terrain-layer-flora-is-per-season]] (lesson): Terrain-layer flora (trees, grass, rocks) is defined per season in each layer - empty <meshes/> in fall/winter/spring means no flora that season, it does not inherit summer
 - [[terrain-flora-weight-offset-threshold]] (lesson): Scene grass/bushes are usually terrain-layer flora - a layer mesh spawns only where the weight mask exceeds weight_offset*255; cap the layer below that, never zero it (it often paints the ground texture too)
 - [[terrain-normals-derivable-from-heights]] (howto): Terrain normals can be recomputed from heights by central differences; the ZGR6 NRML PNG is not a usable source for OK01.
@@ -234,6 +244,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[setdisabledsynched-leaks-detachments]] (lesson): SetDisabledSynched does NOT remove a machine from Formation._detachments; only UsableMachine.Disable() does and it never runs on the deployment path - a live sibling must prune disabled machines via IsDeactivated
 - [[siege-spawner-forward-axis-must-face-away-from-walls]] (lesson): Native RangedSiegeWeapon aim math flips the machine frame 180 degrees, so a custom machine spawner must face away from the walls and its visual body needs a pi rotation.
 - [[siege-spawner-scene-requirements]] (howto): A custom siege machine spawner must sit near a siege_deployment_placeholder and have the right upgrade-level visibilities or it is silently unavailable.
+- [[campaign-map-siege-slot-picking]] (reference): Campaign-map siege slots are picked by a mouse raycast on the slot's first child collider and drawn as a decal at the slot frame, so a slot off the ground or in water cannot be chosen.
 - [[siege-weapon-release-angle-clamp-and-range]] (reference): Ranged siege weapon elevation is clamped by MBMath.ClampAngle around (Top+Bottom)/2, so widening only the Bottom restriction never raises max angle; at a fixed cap range scales with muzzle velocity squared
 - [[siegeweapon-forceduse-steals-crew]] (lesson): SiegeWeapon.OnInit sets ForcedUse=true, so vanilla keeps enlisting the NEAREST formation onto your machine and fights your own crewing; fix with SetForcedUse(false) in C# after base.OnInit (prefab variable does not work)
 - [[standingpoint-tickaux-toctou]] (lesson): StandingPoint.TickAux checks HasUser once then dereferences UserAgent repeatedly; never call StopUsingGameObject from an OnAgentWieldedItemChange handler (raised from inside TickAux on AutoSheathWeapons points)
