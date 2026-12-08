@@ -5,7 +5,7 @@ type: reference
 topic: navmesh
 tags: [navmesh, siege, g3]
 sources: [docs/siege-scene-design.md]
-updated: 2026-10-18
+updated: 2026-12-08
 ---
 
 # Siege navmesh id conventions (g3)
@@ -18,5 +18,6 @@ updated: 2026-10-18
 - The editor warns that OnWallNavMeshId must not be -1, 0, or end in 1 and must be unique, yet shipped scenes use 201/211/301/311; it is only a warning. Safe policy for new ids: 202, 302, 402...
 - `MaxNavMeshId` = 1,000,000; runtime-created dynamic ids start at 1,000,010 in steps of 10. Never author faces there.
 - Disconnected islands are allowed (stairs, ramparts).
+- `CastleGate.NavigationMeshId` defaults to **1000** when the scene leaves it unset, and `NavigationMeshIdToDisableOnOpen` defaults to -1. An offline reachability check (region BFS) must block the gates' actual ids, defaults included; a BFS that blocked only authored values leaked through a default-1000 outer gate.
 
 Related: [[navmesh-g3-differs-campaign-vs-scene]], [[siege-scene-hard-requirements]]

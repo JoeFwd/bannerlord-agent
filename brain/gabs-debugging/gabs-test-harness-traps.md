@@ -5,7 +5,7 @@ type: reference
 topic: gabs-debugging
 tags: [gabs, launch, module-order, betterexceptionwindow, butterlib, new_game, memory]
 sources: [runtime-evidence/2026-12-06 repro and verification launches (Bannerlord 1.5.7)]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Test-harness traps
@@ -23,4 +23,15 @@ updated: 2026-12-06
 - **GABS `core/load_save`** works from the main menu but hangs from inside a campaign
   ([[gabs-load-save-in-campaign-hangs-gamestatemanager]]).
 
-Related: [[gabs-ui-driving-traps]], [[hung-game-sampling-with-cdb]]
+- **Mission comes up paused.** If the map speed was set to Stop (0) before the battle, the mission can start with
+  `MBCommon.IsPaused` true: the clock stays at 0 and logs stay silent. Call `MBCommon.UnPauseGameEngine()` from an
+  evaluation anchor.
+- **Lost battle.** After a lost battle, `mission/leave` answers "Mission already ended". Call
+  `Mission.Current.EndMission()` from an evaluation anchor, then close the Party screen (`ExecuteDone` plus its
+  confirmation inquiry).
+- **Army size in the mission.** A mission spawns only part of a big party (a 919-troop party put 214 men on the field
+  at Framlingham). Check the spawned count in the mission, not the party roster.
+- **Morale 0 desertion.** A party at morale 0 loses hundreds of men the moment the map unpauses. Top it up
+  (`add_troops`) right before the battle, or raise morale first.
+
+Related: [[gabp-persistent-relay-for-playtests]], [[gabs-ui-driving-traps]], [[hung-game-sampling-with-cdb]]

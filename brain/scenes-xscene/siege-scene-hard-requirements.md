@@ -5,7 +5,7 @@ type: reference
 topic: scenes-xscene
 tags: [siege, scenes, requirements]
 sources: [docs/siege-scene-design.md]
-updated: 2026-10-18
+updated: 2026-12-08
 ---
 
 # Siege scene requirements (managed 1.4.6)
@@ -17,5 +17,8 @@ Degrades but loads: archer/cover points, sally door, defender engines, merlon ta
 Failure risk order: navmesh disconnection, missing ids, WallSegment, spawn paths, cameras. Cheaper first milestone: a town-visit scene (navmesh, `spawnpoint_player`, Passages, `npc_common`).
 
 Cheapest approach: harvest a working castle's whole entity cluster, terrain patch and flora, and copy its navmesh too so g3 ids still match the script values ([[siege-dynamic-navmesh-id-convention]]).
+
+
+Deployment areas: the engine radial-sorts the boundary points of a side's deployment area and then takes their convex hull (`MBSceneUtilities.FindConvexHull`). A notch drawn into the boundary (to keep troops off the walls) is filled in; the area actually used is the hull. Audit and fix deployment distance against the hull, not the drawn polygon.
 
 Related: [[settlement-scene-binding-by-wall-level]]

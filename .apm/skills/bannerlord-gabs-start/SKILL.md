@@ -180,6 +180,22 @@ Step 5 confirms the UI state.
   `mcp__jetbrains-debugger__get_debug_session_status` immediately (50 frames, include
   variables). Act fast — the JetBrains session closes when the process exits.
 
+### Long or scripted playtests: one persistent GABP session
+
+`games_call_tool` is fine for a few interactive calls. A scripted playtest that makes hundreds of
+calls must not connect and disconnect per call: Lib.GAB kills the game when a client has gone
+while the game is still replying ([[debugger-pause-kills-gabp-game]]). Run the relay in
+`scripts/` instead, in the background, once per game:
+
+```powershell
+python <skill>/scripts/gabp_relay.py --game-id <id> --http-port 4899
+python <skill>/scripts/gabp_call.py --connect
+python <skill>/scripts/gabp_call.py <tool> '<json arguments>'
+```
+
+Make no call while a mission, battle or save is loading or shaders compile. Stop the relay at
+teardown. See brain `gabs-debugging/gabp-persistent-relay-for-playtests.md`.
+
 ---
 
 ## Step 5 — Wait for the main menu
