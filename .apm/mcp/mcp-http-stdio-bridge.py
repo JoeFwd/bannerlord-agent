@@ -91,11 +91,88 @@ def http_roundtrip(
         return [], new_session_id
 
     detail = body.decode("utf-8", errors="replace") if body else ""
-    raise RuntimeError(f"HTTP MCP bridge received {status}: {detail}")
+    raise HttpStatusError(status, detail)
+
+
+class HttpStatusError(RuntimeError):
+    def __init__(self, status: int, detail: str) -> None:
+        super().__init__(f"HTTP MCP bridge received {status}: {detail}")
+        self.status = status
+        self.detail = detail
 
 
 def is_notification(message: Any) -> bool:
     return isinstance(message, dict) and "id" not in message
+
+
+def method_of(message: Any) -> Any:
+    return message.get("method") if isinstance(message, dict) else None
+
+
+class Bridge:
+    """Relays messages over one MCP session, and opens a new session when the server forgets it.
+
+    A restarted server (for example Rider after a crash) answers the old Mcp-Session-Id with
+    404 "Session not found or expired". The bridge then replays the client's cached initialize
+    handshake, swallows the replayed initialize response, and retries the message once.
+    """
+
+    def __init__(self, url: str, timeout: float, stateless: bool) -> None:
+        self.url = url
+        self.timeout = timeout
+        self.stateless = stateless
+        self.session_id: str | None = None
+        self.initialize_message: Any = None
+        self.initialized_notification: Any = None
+        self.session_lost = False
+
+    def send(self, message: Any) -> list[Any]:
+        method = method_of(message)
+        if method == "initialize":
+            self.initialize_message = message
+            self.session_id = None
+            self.session_lost = False
+        elif method == "notifications/initialized":
+            self.initialized_notification = message
+        elif self.session_lost:
+            # An earlier recovery failed part-way (server still starting): try it again.
+            self.reinitialize()
+
+        try:
+            return self.roundtrip(message)
+        except HttpStatusError as error:
+            if not self.is_expired_session(error):
+                raise
+
+        print("mcp-http-stdio-bridge: session expired, re-initializing", file=sys.stderr, flush=True)
+        self.session_id = None
+        if method != "initialize":
+            self.session_lost = True
+            self.reinitialize()
+        return self.roundtrip(message)
+
+    def roundtrip(self, message: Any) -> list[Any]:
+        responses, next_session_id = http_roundtrip(self.url, message, self.session_id, self.timeout)
+        self.session_id = None if self.stateless else next_session_id
+        return responses
+
+    def is_expired_session(self, error: HttpStatusError) -> bool:
+        return (
+            error.status == 404
+            and self.session_id is not None
+            and self.initialize_message is not None
+            and "session" in error.detail.lower()
+        )
+
+    def reinitialize(self) -> None:
+        self.session_id = None
+        self.roundtrip(self.initialize_message)
+        notification = self.initialized_notification or {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized",
+        }
+        self.roundtrip(notification)
+        self.session_lost = False
 
 
 def write_message(message: Any) -> None:
@@ -131,7 +208,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    session_id: str | None = None
+    bridge = Bridge(args.url, args.timeout, args.stateless)
 
     for line in sys.stdin:
         line = line.strip()
@@ -144,8 +221,7 @@ def main() -> int:
             if isinstance(message, dict):
                 request_id = message.get("id")
 
-            responses, next_session_id = http_roundtrip(args.url, message, session_id, args.timeout)
-            session_id = None if args.stateless else next_session_id
+            responses = bridge.send(message)
             if is_notification(message):
                 continue
 
