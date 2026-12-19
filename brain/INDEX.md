@@ -22,6 +22,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 ## campaign-ai
 
 - [[army-creation-hourly-tick-lifo-shared-cache]] (lesson): AiHourlyTickEvent listeners run LIFO over one shared PartyThinkParams member cache, so a mod that creates armies from a listener can corrupt the cache; Kingdom.CreateArmy is the safe boundary.
+- [[mbevent-listeners-run-newest-first]] (lesson): MbEvent<T> prepends listeners, so the newest runs first; a MissionLogic listener always runs before campaign behaviours on the same event and can't post-process what they add.
 - [[army-dispersal-noactivewar-check]] (lesson): Army.CheckArmyDispersion disbands armies at 25 percent per hour when the kingdom has no active war; armies created for non-war purposes need a patch.
 - [[army-requires-kingdom-use-besiegercamp-setter]] (lesson): A Bannerlord Army with a null Kingdom crashes the player's encounter menu - kingdomless mod factions should put parties in a siege via the public MobileParty.BesiegerCamp setter, not Army
 - [[behostileaction-escalates-to-kingdom-war]] (reference): BeHostileAction.ApplyEncounterHostileAction turns a player attack on a same-kingdom party into a kingdom war with -10 relation against the defending leader; EncounterModel.IsEncounterExemptFromHostileActions is the override seam.
@@ -72,6 +73,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## crafting-items
 
+- [[ai-couches-only-with-widegrip]] (lesson): AI riders almost never couch a lance whose polearm:couch weapon description lacks WideGrip; adding it (as vanilla has) took couched hits from 0 to 31 in one battle.
 - [[blade-mesh-origin-inflates-reach]] (lesson): Bannerlord crafted-weapon reach is computed from XML lengths/offsets, not mesh bounds - an off-origin blade mesh silently overstates reach
 - [[crafted-weapon-stats-driven-by-weaponflags]] (reference): Bannerlord crafted-weapon speed/damage branch on WeaponDescription WeaponFlags, never on weapon_class; WideGrip without NotUsableWithOneHand is a data trap
 - [[crafted-weapons-ignore-tier-override]] (lesson): items.xml tier_override="N" pins the shown tier (and price) of hand-authored items only; crafted weapons get tier from the ItemValueModel, so retier them with an ItemValueModel decorator. Vanilla armour tier saturates at 6
@@ -98,15 +100,19 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[actionindexcache-resolves-eagerly]] (lesson): ActionIndexCache.Create resolves the action index immediately and for good; a static field initialised during module load caches -1 because action types are read later
 - [[bannerlord-live-version]] (reference): Identify the installed game version from bin/Win64_Shipping_Client/Version.xml, not DLL metadata or ButterLib's log; verify APIs against shipped DLLs (install was v1.4.8 build 119303 on 2026-08-17)
 - [[campaign-perf-measurement-method]] (howto): Howto - measure campaign-map frame cost with a temporary Harmony Stopwatch probe loaded through the debugger, and the pitfalls (inclusive times, warmup, drift, unmatched baselines).
+- [[wreckage-parallel-tick-thumbnail-cache-race]] (lesson): More than 16 map battle wreckages make vanilla 1.5.7 build wreckage flag banners on parallel threads and corrupt the unlocked thumbnail-cache Dictionary (NRE in BannerPersistentTextureCache.OnCreateTexture on save load); serialize ThumbnailCacheManager.CreateTexture with a re-entrant prefix lock
 - [[setphysicsstate-is-visibility-coupled]] (lesson): GameEntity.SetPhysicsState(false) hides the entity as well as disabling its rigid body - the native call drives both, and the managed override is empty so C# reading cannot reveal it
 
 ## gabs-debugging
 
 - [[cdb-native-av-capture-method]] (howto): How to capture and read a native access violation in TaleWorlds.Native using cdbX64 without Rider, including the non-invasive sampling variant.
 - [[clr-exception-breakpoints-needed-to-catch-silent-death]] (howto): Without CLR exception breakpoints a managed crash in Bannerlord leaves no dump and no log; set them (and a stop-on-first-chance AV capture for native faults).
+- [[load-save-during-mission-crashes]] (lesson): Loading a save while a mission is open, even in deployment, nulls Mission.Current mid-tick and crashes in DetachmentManager.TickDetachments; leave the mission first, then load.
 - [[dead-game-looks-like-unhit-breakpoint]] (lesson): A dead game looks exactly like a breakpoint that has not fired; poll Get-Process/games_status/debug session at least every 60s during any wait, and collect death evidence once the process is gone.
 - [[debugger-pause-kills-gabp-game]] (lesson): Pausing Bannerlord in a JetBrains debugger for more than ~30s while GABS is connected makes the game exit silently on resume; GABS also deletes bridge.json on disconnect; root cause is an unhandled "Connection is not active" in Lib.GAB async void OnMessageReceived, also hit by a GABS call during a shader-compiling mission load
+- [[gabp-bridge-stall-while-game-runs]] (lesson): The GABP bridge can stop answering for good while the game keeps ticking; check Mission.CurrentTime and EngineFrameNo at an anchor before calling it a freeze or taking a hang dump.
 - [[gabp-persistent-relay-for-playtests]] (lesson): Scripted playtests must hold ONE GABP session through a local relay (bannerlord-gabs-start/scripts/gabp_relay.py); a connect-per-call client crashed a live game three times; '|' in arguments needs JSON over HTTP
+- [[rider-eval-endgame-threadabort-kills-game]] (lesson): Calling EndGame (or any state transition) from a Rider evaluation times out, the evaluator aborts the thread, and the ThreadAbortException kills Bannerlord; leave missions via UI/GABS.
 - [[rider-hot-reload-edits-running-game]] (lesson): Saving a .cs file during a Rider debug session hot-reloads it into the live game; state left by the old code (caches, array sizes) can make the new code throw and kill the session.
 - [[evaluate-in-debugger-without-freezing-the-game]] (lesson): Never put logging breakpoints (or {this} log messages) on per-frame paths; let the battle run, then take snapshots from a throttled once-per-second main-thread anchor and check Mission.Current.CurrentTime advanced
 - [[gpu-device-suspended-is-environmental]] (lesson): The D3D11 "GPU device instance has been suspended" dialog is a system-wide GPU reset (here, a second Bannerlord compiling shaders under memory pressure), not a mod or scene bug; re-test alone before blaming the scene.
@@ -150,6 +156,12 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## missions-battles
 
+- [[formation-speed-cap-makes-cavalry-trot]] (lesson): GetDesiredSpeedInFormation caps charging riders until about 2x top speed in metres from the enemy, so AI cavalry hits at a trot; the only switch is global, a Harmony postfix can lift it for charging cavalry.
+- [[tactical-charge-infantry-bracing-is-dead]] (lesson): BehaviorTacticalCharge sets _chargeState = Bracing but returns Charging, and CalculateCurrentOrder writes Charging back the same tick, so AI infantry never halts to brace (1.2.12-1.5.7).
+- [[navmeshless-order-position-is-moved]] (lesson): MovementOrder swaps a navmeshless or out-of-bounds order position for a nearer alternate, so the formation silently stops short; check boundary AND WorldPosition.GetNavMesh().
+- [[cavalry-tactical-charge-never-reforms]] (lesson): From 1.3.15 BehaviorTacticalCharge skips its charge-past/reform cycle for cavalry, but native ChargeToTarget already rides the formation through and back; a subclass added before first spawn is the one SetBehaviorWeight finds
+- [[detachment-churn-on-long-paths]] (lesson): While a formation has joined a UsableMachine, DetachmentManager swaps the slot's walker for anyone with a lower straight-line cost, so long or multi-level walks never arrive; not joining stops it but loses vanilla's seating step
+- [[stealth-prison-break-guard-vision-and-cover]] (reference): Prison break spawns 8 guards on stealth_agent patrol points; guards see through an ~85 degree lit cone; vanilla stealth dungeons hide the player with plain crates/barrels (crate ~0.7 m), not StealthBox volumes
 - [[field-battle-spawn-outside-walk-area-deployment-nre]] (lesson): Battle-set spawn entities outside the walk_area give a degenerate deployment zone, and the first agent spawn NREs in MBMath.IntersectRayWithPolygon via DefaultTeamDeploymentPlan.GetPathDeploymentBoundaryIntersection
 - [[agent-apply-damage-model-decorator]] (lesson): AgentApplyDamageModel.CalculateDamage is non-virtual but dispatches every step through MissionGameModels.Current, so a decorator added with AddModel can override ApplyGeneralDamageModifiers etc. - no Harmony patch needed
 - [[formation-detachments-includes-strategicareas]] (lesson): Formation.Detachments is not a machine list - ArrangementOrder.TickOccasionally keeps joining every StrategicArea near the formation's OrderPosition, so sizing a crew pool off Detachments.Count runs away
@@ -160,6 +172,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[siege-assault-walls-vanilla-behaviour]] (reference): Vanilla BehaviorAssaultWalls - ClimbWall moves to the wall middle so rear ranks idle at the ladder feet, TakeControl only once the lane is undefended (<15), MoveToGate opens the OUTER gate, no breach formation ever attacks an inner gate; FormationAI weight scoring and side flips
 - [[agent-scripted-position-steering]] (howto): Steer single agents of an AI formation with Agent.SetScriptedPosition (vanilla ClimbingMachineDetachment pattern) and release with DisableScriptedMovement; skip machine users; a formation charge lets every man pick his own route
 - [[path-distance-start-from-agent-not-median]] (lesson): GetPathDistanceBetweenPositions fails from a formation median off the navmesh; start from the nearest agent's GetWorldPosition and probe several points, one can sit on a no-path patch
+- [[siege-lane-formation-split-locks-once-inside]] (lesson): Vanilla evens the siege lane formations only while no attacker is inside (IsConvenientForTransfer); with walls breached at the start one breach takes all the infantry - move men yourself, after deployment
 
 ## modding-tools-editor
 
@@ -199,6 +212,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[nmg8-navmesh-prefab-format]] (reference): The prefab navmesh imported by Scene.ImportNavigationMeshPrefab is an uncompressed triangle NMG8, distinct from the RNM1 polygon navmesh.
 - [[nmg8-nmg9-scene-navmesh-format]] (reference): Decompressed NMG8/NMG9 polygon navmesh layout: vertices, 24/20 byte edges, variable-size face records with fields g1-g6.
 - [[rnm1-container-format]] (reference): RNM1 navmesh.bin container layout: header, runtime-pointer garbage, LZ4 raw block stream holding an NMG8/NMG9 payload.
+- [[siege-breach-merge-separate-stale-edge-crash]] (lesson): A breached WallSegment's MergeFacesWithId/SeparateFacesWithId leaves an enabled face with a null or self-looping edge when rubble shares edges with properGround; the path finder AVs at Native+0x503e90/+0x5009ee when a path goal lies on that face. Fix: properGround ids -1 where ground and rubble are welded, else vanilla rubble shape.
 - [[siege-dynamic-navmesh-id-convention]] (reference): Siege-scene navmesh g3 conventions: 1 inside castle, 2 approach, 7 gate, ladder drop ids, reserved dynamic range.
 
 ## saves-serialization
@@ -213,11 +227,19 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[editor-save-regenerates-terrain-bin-from-ok01]] (lesson): Opening a scene in the editor and saving rebuilds terrain.bin from terrain_ed.bin; patch both or back up terrain.bin first.
 - [[flora-bin-flr2-format]] (reference): flora.bin (FLR2) record layout and the ground-clearance caveat when transplanting flora.
 - [[joust-scene-generation-from-donor-scene]] (howto): Generating a joust/tournament scene from a donor scene plus a navmesh produced through the navmesh studio API.
+- [[usable-place-off-navmesh-is-disabled]] (lesson): MissionAgentHandler deactivates any tagged UsablePlace/Chair point with no navmesh face under it; spawns on that tag fall back to npc_common_limited and AgentNavigator.SetTarget is refused, so sit points need navmesh under the seat.
 - [[missing-commonareamarker-crash]] (lesson): A town scene whose common_area_N entities lost their CommonAreaMarker script registers zero common areas and crashes a civilian mission ~4 s in (AV reading 0x128 in TaleWorlds.Native); restore the script block
-- [[prison-break-stealth-scene-requirements]] (lesson): Since 1.5 the prison break is a stealth mission; its scene needs sp_prison_break, sp_prison_break_prisoner and ≥8 DynamicPatrolAreaParent/PatrolPoint areas each for stealth_agent and prison_break_reinforcement_point on the prison_break level.
+- [[disabled-terrain-agent-fall-throws-to-z1000]] (lesson): With <terrain enabled="false"/>, an agent that briefly loses its floor is set to z=1000 by the engine and thrown out of the scene; keep the terrain enabled with node_size >= 20.
+- [[prison-break-stealth-scene-requirements]] (lesson): Since 1.3 the prison break is a stealth mission; its scene needs sp_prison_break, sp_prison_break_prisoner and ≥8 DynamicPatrolAreaParent/PatrolPoint areas each for stealth_agent and prison_break_reinforcement_point on the prison_break level.
 - [[ok01-orientation-and-palette-traps]] (lesson): OK01 vertex and node order are transposed relative to ZGR6, masks are per-node unions, and the layer palette is sparse and keyed by name prefix.
 - [[ok01-terrain-ed-format]] (reference): OK01 terrain_ed.bin (editor-only terrain source) layout: header, column-major nodes, normals, heights, sparse weight layers.
 - [[raycast-collision-roots-must-follow-relocated-art]] (lesson): Selection colliders (bo_sphere_collider, raycast-only) on campaign settlements keep stale positions when art is compacted; relocate them with the art.
+- [[ai-barrier-use-stock-prefab]] (lesson): Editor barrier prefabs (_barrier_ai_*, _barrier_*) do not stop agents walking off a ledge in game; use real collision geometry such as a parapet mesh
+- [[prt-border-probes-set-baked-lighting-box]] (lesson): the bright patch over part of a scene in the editor is the baked-lighting (PRT) probe box; two prt_border_probe entities are its corners; move one, then bake again or grow prt_data.bin (PRT4 layout in the note); hand probe edits live in ProgramData PrtEditData (PRT5) and a full re-bake loses them
+- [[flora-bounding-rect-follows-border-posts]] (lesson): flora_bounding_rect is the bbox of the border_soft posts, written by the editor on save; it is not the bright patch in the editor
+- [[fall-fixes-check-scene-geometry-first]] (lesson): Before placing a barrier or navmesh fix for falls, classify the spot from the scene's geometry: an interior navmesh edge is a walkway or doorway, a border edge can be a wall, a visual floor can hide a collision hole, and a navmesh edge does not hold pushed bodies
+- [[siege-attacker-spawn-inside-deployment-boundary]] (lesson): sp_attacker_infantry must lie inside the attacker deployment hull, or attacker spawning throws a NullReferenceException in MBMath.IntersectRayWithPolygon
+- [[siege-defender-archer-positions]] (lesson): Siege defenders make one ranged formation per archer_position entity and march it there; one position on the courtyard floor puts all archers in the courtyard
 - [[scene-composer-workflow]] (howto): Programmatic scene composition: SceneBuilder API, outputs, heightmap indexing, and the GUID-subset assertion.
 - [[scene-entity-levels-require-all]] (lesson): An entity with several assigned scene levels appears only when the mission contains ALL of them.
 - [[scene-minimum-entities-battle-scene]] (reference): Minimum content for a loadable battle scene (terrain, flora stub, navmesh, borders, spawn set, tactical regions, sound/reflection).
@@ -239,9 +261,11 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[zgr6-phym-layer-index-cells]] (reference): PHYM nodes are per-cell layer indices (0-based into xscene layer list); 0 is a safe uniform fill; not derivable from WGHT.
 - [[zgr6-terrain-bin-format]] (reference): ZGR6 terrain.bin layout: five LZ4 sections (MIDX/HGHT/NRML/WGHT/PHYM), node tables, per-node encodings.
 - [[zgr6-wght-needs-16-slots]] (lesson): Every WGHT node must carry all 16 slot entries; fewer makes the loader read past the node buffer (access violation on scene load).
+- [[deployment-point-on-civilian-level-crashes-visit]] (lesson): A DeploymentPoint tagged with the civilian level loads in town/castle visits with no siege weapon under it; SetBreachSideDeploymentPoint then throws an NRE at mission start. Deployment placeholders take siege + level_1..3 only.
 
 ## siege-machines
 
+- [[ai-standing-point-reach-half-metre]] (lesson): A walking AI uses a standing point only from within 0.5 m and 1 m of height; a point against a collider or past a navmesh edge is never seated and its mover holds it forever; seat a mover stalled next to it
 - [[artillery-detachment-weight-gated-on-ammo-point]] (reference): A siege weapon using GetDetachmentWeightAuxForExternalAmmoWeapons decides its detachment weight ONLY from the can_pick_up_ammo standing point; the pilot seat and HasAmmo are ignored, so a dead gunner is never replaced
 - [[campaign-siege-engine-registration-numbers]] (reference): Native campaign siege machine type ids 0-7 are reserved; custom machines use 8 and up, and the map-icon projectile bone index depends on the skeleton.
 - [[reloader-frozen-at-ammo-point-gate-hypothesis-falsified]] (incident): A cannon reloader frozen centimetres from the ammo point, with a live move order that never becomes a use, is not explained by shouldEnablePickup or the load standing point.
@@ -253,6 +277,8 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[siegeweapon-forceduse-steals-crew]] (lesson): SiegeWeapon.OnInit sets ForcedUse=true, so vanilla keeps enlisting the NEAREST formation onto your machine and fights your own crewing; fix with SetForcedUse(false) in C# after base.OnInit (prefab variable does not work)
 - [[standingpoint-tickaux-toctou]] (lesson): StandingPoint.TickAux checks HasUser once then dereferences UserAgent repeatedly; never call StopUsingGameObject from an OnAgentWieldedItemChange handler (raised from inside TickAux on AutoSheathWeapons points)
 - [[weapon-requirement-standingpoint-hasaimovingto-latch]] (lesson): A StandingPointWithWeaponRequirement refuses agents not wielding the projectile, so an agent that loses its ball en route latches HasAIMovingTo permanently and hides the point from everyone else
+- [[vanilla-ladder-queue-manager]] (reference): Every SiegeLadder already queues attackers (LadderQueueManager: arcs at the foot, 2 runners, only unscripted men within 30 m crossing the face); don't script the waiting crowd - bar men to their ladder and reshare when a ladder rises
+- [[siege-breach-lane-position-invalid-during-deployment]] (lesson): A breach SiegeLane's GetCurrentAttackerPosition is not valid at deployment end; GetNavMeshVec3 on it is a fatal AccessViolation - wait for IsDeploymentFinished, use AsVec2
 - [[siege-ladder-geometry-and-throughput]] (lesson): Ladder entity = base 7-11 m out, can sit 7+ m along the wall from MiddleFrame; DefenseWaitFrame can be unreachable for attackers; ~1 climb per 3-4 s per ladder; sending every man at once crushes the foot, a 6-per-ladder feed queue with waiting rows fixed most of it
 
 ## ui-gauntlet

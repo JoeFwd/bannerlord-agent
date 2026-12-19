@@ -28,6 +28,7 @@ updated: 2026-12-08
 - **A feed queue fixed most of it.** Each raised ladder got 6 climbers (those already climbing first, then the nearest). Everyone else waited in rows 8+ m beyond the ladder base.
   - Men within 4 m of the feet fell to 13-33.
   - The assault won in 500 s with 88 dead, against 778 s and 240 dead unfinished before.
+- **Later: the native queue instead of rows.** Scripted waiting rows duplicate vanilla's own `LadderQueueManager` and keep the crowd walking; see [[vanilla-ladder-queue-manager]] for the trade-off (stiller crowd, fewer climbs).
 - **Hand out waiting places by nearness.** Give each waiting man the free place nearest him. Places handed out front row first sent men at the foot to the back rows, and the packed crowd blocked them there.
 - **Aim climbers at their own ladder's top.** Use the wall walk directly above each ladder, not the shared wall middle. Otherwise one ladder of a pair takes all the climbers.
 - **Diagnostic radius.** A man is "at the ladder" within 8 m of its entity. Put waiting rows beyond that, measured from the ladder base, not from the wall.

@@ -96,6 +96,16 @@ Typical flow:
   native navmesh loader.
 - **Accept the LZ4 difference.** Re-encoded LZ4 is valid but not byte-identical to TaleWorlds'
   encoder. Payloads round-trip byte-identically.
+- **Classify edges before a scene fix.** Before you place a barrier, blocker or navmesh edit from
+  border edges and fall coordinates, classify each edge it follows or crosses:
+  - An **interior edge** (two faces) is a walkway, often one end of a doorway face. Never put a
+    blocker on or across one.
+  - A **border edge** (one face) is a wall, a step or a drop. Cast down through the collision
+    outside it to tell which; only a drop needs a fall fix.
+  - Also compare the collision with the visual mesh: a drawn floor can hide a collision hole.
+  - Moving the navmesh off a collision hole does not stop pushed bodies falling in.
+  - Look at the result in the editor or in a render before testing. See the brain note
+    `fall-fixes-check-scene-geometry-first`.
 
 ## Validation
 

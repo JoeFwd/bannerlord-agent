@@ -272,6 +272,12 @@ If the test is expected to crash, the "before" save is mandatory unless technica
 - GABS state can be stale after transitions. Reconnect with `games_connect` and re-check `get_game_state` before concluding the game stopped.
 - Long natural campaign waits are weak tests. Prefer fixture commands, targeted time advancement, and direct state checks.
 - XScene files are huge. Grep targeted patterns; never read whole scene files.
+- **Proposing a fall fix from log coordinates:**
+  - Classify each navmesh edge the fix would follow or cross. An interior edge (two faces) is a walkway or doorway, never a "gap" to close. A border edge is a wall, a step or a drop; only a drop needs a fix.
+  - Say for every proposal whether it was checked against the scene's collision and in the editor.
+  - Count flow past any blocker, not up to the face in front of it.
+  - When drops start from inside walkable navmesh, suspect a collision hole that a visual mesh may hide; AI barriers and navmesh edits cannot stop those.
+  - See the brain note `fall-fixes-check-scene-geometry-first`.
 - Battle telemetry has quirks: `playerAgent.position` may look frozen between polls, and enemy remaining power can spike after player power reaches zero. Use `battleResult` for outcome.
 - A paused breakpoint is indistinguishable from a soft-lock: static screen, frozen campaign time, no menu binding, GABS calls timing out, other breakpoints never firing. Call `get_debug_session_status` and confirm `running` before reporting any freeze. Stale breakpoints survive game relaunches and earlier sessions — audit `list_breakpoints` for `enabledCount` first, and always `remove_breakpoint` before `resume_execution`. This invalidated a whole save/load investigation and produced two bogus Critical defects.
 - The reverse trap: a game that died (native AV, silent exit, GABP disconnect) also looks like "breakpoint not hit yet", and a poll loop will wait on it forever. Never call `wait_for_pause`: it blocks the turn and misses native error dialogs; poll `get_debug_session_status` instead. Never wait on a breakpoint or a long observation without a liveness check at least every 60s: `Get-Process Bannerlord`, `games_status`, and `get_debug_session_status`. The moment the process is gone, stop waiting and collect the death evidence: rgl log tail, crash dump, Windows Application event log, and the mod log tail.

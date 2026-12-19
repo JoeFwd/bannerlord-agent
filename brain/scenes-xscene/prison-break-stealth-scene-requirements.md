@@ -1,17 +1,17 @@
 ---
 name: prison-break-stealth-scene-requirements
-description: Since 1.5 the prison break is a stealth mission; its prison scene needs sp_prison_break, sp_prison_break_prisoner and DynamicPatrolAreaParent/PatrolPoint areas tagged stealth_agent and prison_break_reinforcement_point on the prison_break level
+description: Since 1.3 the prison break is a stealth mission; its prison scene needs sp_prison_break, sp_prison_break_prisoner and DynamicPatrolAreaParent/PatrolPoint areas tagged stealth_agent and prison_break_reinforcement_point on the prison_break level
 type: lesson
 topic: scenes-xscene
 tags: [prison-break, stealth, patrol-point, dungeon, spawn-tags]
 sources: [1.5.7 PrisonBreakCampaignBehavior, PrisonBreakMissionController, SandBoxMissions.OpenPrisonBreakMission, StealthPatrolPointMissionLogic, MissionAgentHandler, SandBox/SceneObj/vlandia_dungeon_stealth]
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # A prison-break scene needs stealth patrol areas
 
 `SandBoxMissions.OpenPrisonBreakMission` loads the settlement's `prison` location scene with level `prison_break` and runs a
-stealth mission. A pre-1.5 dungeon scene (only `sp_guard`/`sp_npc_*` spawns) is not enough. The scene needs:
+stealth mission (since 1.3; 1.2.12 had no patrol points or fail counter). A pre-1.3 dungeon scene (only `sp_guard`/`sp_npc_*` spawns) is not enough. The scene needs:
 
 | Entity | Used by |
 |---|---|
