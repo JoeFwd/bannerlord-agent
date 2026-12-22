@@ -156,7 +156,9 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## missions-battles
 
+- [[ai-attack-direction-and-thrust-tip-are-native]] (lesson): The AI's swing-vs-thrust choice and ThrustTipHit are native with no managed hook; the AI ignores target armour, and only the last ~0.3 m of a 3.3 m spear counts as tip, so non-tip hits track how close fighters stand.
 - [[formation-speed-cap-makes-cavalry-trot]] (lesson): GetDesiredSpeedInFormation caps charging riders until about 2x top speed in metres from the enemy, so AI cavalry hits at a trot; the only switch is global, a Harmony postfix can lift it for charging cavalry.
+- [[blow-magnitude-capped-at-500]] (lesson): ComputeBlowMagnitude clamps a blow's weapon-scaled magnitude to 500 before armour, so magnitude boosts (CalculatePassiveAttackDamage) are clipped; scale post-armour damage in ApplyDamageAmplifications.
 - [[tactical-charge-infantry-bracing-is-dead]] (lesson): BehaviorTacticalCharge sets _chargeState = Bracing but returns Charging, and CalculateCurrentOrder writes Charging back the same tick, so AI infantry never halts to brace (1.2.12-1.5.7).
 - [[navmeshless-order-position-is-moved]] (lesson): MovementOrder swaps a navmeshless or out-of-bounds order position for a nearer alternate, so the formation silently stops short; check boundary AND WorldPosition.GetNavMesh().
 - [[cavalry-tactical-charge-never-reforms]] (lesson): From 1.3.15 BehaviorTacticalCharge skips its charge-past/reform cycle for cavalry, but native ChargeToTarget already rides the formation through and back; a subclass added before first spawn is the one SetBehaviorWeight finds
@@ -239,6 +241,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[flora-bounding-rect-follows-border-posts]] (lesson): flora_bounding_rect is the bbox of the border_soft posts, written by the editor on save; it is not the bright patch in the editor
 - [[fall-fixes-check-scene-geometry-first]] (lesson): Before placing a barrier or navmesh fix for falls, classify the spot from the scene's geometry: an interior navmesh edge is a walkway or doorway, a border edge can be a wall, a visual floor can hide a collision hole, and a navmesh edge does not hold pushed bodies
 - [[siege-attacker-spawn-inside-deployment-boundary]] (lesson): sp_attacker_infantry must lie inside the attacker deployment hull, or attacker spawning throws a NullReferenceException in MBMath.IntersectRayWithPolygon
+- [[siege-archer-position-inside-deployment-boundary]] (lesson): An attacker archer post outside the attacker deployment hull can make the AI archers flip facing every tick in deployment (LookAtEnemy + boundary loop, DADG Lancaster); vanilla puts 193 of 233 posts outside the hull, so fix only where it is seen
 - [[siege-defender-archer-positions]] (lesson): Siege defenders make one ranged formation per archer_position entity and march it there; one position on the courtyard floor puts all archers in the courtyard
 - [[scene-composer-workflow]] (howto): Programmatic scene composition: SceneBuilder API, outputs, heightmap indexing, and the GUID-subset assertion.
 - [[scene-entity-levels-require-all]] (lesson): An entity with several assigned scene levels appears only when the mission contains ALL of them.
@@ -285,6 +288,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 - [[banner-editor-shield-texture-nre]] (incident): BannerEditorView.OnNewBannerReadyForShield can throw an intermittent vanilla NRE at character-creation age selection via the thumbnail cache.
 - [[custom-screen-over-campaign-map-pitfalls]] (lesson): A mod screen pushed over MapScreen: VerticalBottomToTop reverses lists, TickEvent is dead while paused, the campaign keeps running under it, and TopScreen is MapScreen is true over menus.
+- [[gauntlet-atlas-rdc-offline-recompile]] (howto): A Gauntlet atlas .rdc is a 0xA5 header + one DXT5 mip; recompile offline by re-encoding changed BC3 blocks and writing xxh64(png) at rdc 0x60 and its one copy in the _tex.tpac
 - [[gauntlet-sprite-atlas-repack-workflow]] (howto): How to add sprites to a Gauntlet atlas tpac: decompose, add PNGs at exact sizes, repack, update SpriteData.
 
 ## war-sails-naval
