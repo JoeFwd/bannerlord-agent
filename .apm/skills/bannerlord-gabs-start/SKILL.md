@@ -247,8 +247,18 @@ Never use `wait_for_state`.
 If the user specified a save name, call `bannerlord.core.load_save` with that name.
 If no save was specified, stop here — leave the user at the main menu.
 
-After loading, poll `bannerlord.core.get_game_state` (timeout: 15 s per poll) until
-`state == "campaign_map"`. Same screenshot rule — only if stuck twice in a row.
+Load only from the main menu (from a campaign it hangs). Then make no GABS call until
+`scripts/wait_screen.py --pid <game pid> --project-path <project_path>` returns: exit 0 when
+the campaign map activates, exit 1 at once with the reason when Rider pauses on an exception
+(it prints `$exception` and the stack while the game is still held), the debug session ends,
+or the game's errors log grows. `--screen` waits for another screen, such as
+`TaleWorlds.MountAndBlade.View.Screens.MissionScreen`. Only after it succeeds, confirm with
+`bannerlord.core.get_game_state` (`campaign_map`).
+
+A save made with other modules (check the `Modules` list in its header) loads with stub objects
+for whatever they defined: empty name, no skills. Load fails in `Clan.AfterLoad` with a
+`NullReferenceException` in `BasicCharacterObject.GetSkillValue`. Load the save's own module set
+or pick another save.
 
 ---
 
