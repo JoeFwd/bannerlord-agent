@@ -25,6 +25,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[mbevent-listeners-run-newest-first]] (lesson): MbEvent<T> prepends listeners, so the newest runs first; a MissionLogic listener always runs before campaign behaviours on the same event and can't post-process what they add.
 - [[army-dispersal-noactivewar-check]] (lesson): Army.CheckArmyDispersion disbands armies at 25 percent per hour when the kingdom has no active war; armies created for non-war purposes need a patch.
 - [[army-requires-kingdom-use-besiegercamp-setter]] (lesson): A Bannerlord Army with a null Kingdom crashes the player's encounter menu - kingdomless mod factions should put parties in a siege via the public MobileParty.BesiegerCamp setter, not Army
+- [[bandits-never-neutral-with-settlements]] (lesson): Vanilla puts bandit factions at constant war with every non-bandit faction, so IsNeutralWithFaction(bandit, kingdom) is always false; a "closest neutral settlement" target picker returns nothing for bandits and they keep their spawn order, piling up at the spawn settlement.
 - [[behostileaction-escalates-to-kingdom-war]] (reference): BeHostileAction.ApplyEncounterHostileAction turns a player attack on a same-kingdom party into a kingdom war with -10 relation against the defending leader; EncounterModel.IsEncounterExemptFromHostileActions is the override seam.
 - [[campaign-menu-without-wait-zeroes-ai-dt]] (lesson): In vanilla Campaign.Tick a game menu with !IsWaitActive sets _dt = 0 before TickPartialHourlyAi - the calendar keeps running but no party thinks, so armies abandon sieges and hold; park observers in a wait menu
 - [[caravan-camel-icon-hardcoded]] (lesson): Vanilla CaravanPartyComponent hardcodes item id "camel" for aserai/khuzait-culture caravans; a mod that strips camels gets an NRE in MobilePartyVisual - fix by aliasing the item in XSLT, not C#
@@ -105,6 +106,10 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 
 ## gabs-debugging
 
+- [[gabp-non-ascii-request-desyncs-bridge]] (lesson): a GABS call with a non-ASCII argument ("Brézé") stalls the bridge forever while the game runs on; Lib.GAB compares byte Content-Length to char length. Use string ids.
+- [[gabs-menu-lists-hidden-options]] (lesson): menu/get_current lists hidden game-menu options as enabled and select_option runs them; a crash reached through an off-screen option (or a kill-all cheat) is a harness artifact until it reproduces through visible options.
+- [[gabs-menu-during-mission-end-hangs-loading]] (lesson): a GABS menu choice fired while a mission is still ending leaves the loading screen up forever; rgl log silence inside a mission is not a hang, check a screenshot or FPS.
+- [[gabs-tournament-watch-round-double-start]] (lesson): calling the tournament watch/join VM method through GABS during a live match starts a second match and a mod controller crashes natively; count AddTeam lines per "Match is over" before blaming tournament code.
 - [[cdb-native-av-capture-method]] (howto): How to capture and read a native access violation in TaleWorlds.Native using cdbX64 without Rider, including the non-invasive sampling variant.
 - [[clr-exception-breakpoints-needed-to-catch-silent-death]] (howto): Without CLR exception breakpoints a managed crash in Bannerlord leaves no dump and no log; set them (and a stop-on-first-chance AV capture for native faults).
 - [[load-save-during-mission-crashes]] (lesson): Loading a save while a mission is open, even in deployment, nulls Mission.Current mid-tick and crashes in DetachmentManager.TickDetachments; leave the mission first, then load.
@@ -153,6 +158,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[reimport-keeps-second-material]] (lesson): Modding Tools FBX reimport rebinds the primary material (slot 1) by FBX name but keeps the stale SecondMaterial (slot 2) GUID; audit slots separately and judge "white mesh" from slot 1
 - [[tpac-material-binding-trailer]] (lesson): A mesh's material binding is a length-prefixed name in the _geo.tpac trailer; "default" means no material was bound and the mesh renders flat grey - fix it in the Modding Tools, never by binary patching
 - [[tpac-png-export-drops-bc1-alpha]] (lesson): TpacTool v1.3 PNG exports can lose BC1 cutout alpha; validate actual alpha pixels or preserve the original DDS before reimporting billboard textures.
+- [[rdc-texture-mip-layout]] (reference): a DXT texture .rdc is a header ending FAFAFAFA 00 (165 B on a 16k DXT5) then the raw mip chain largest first, sub-4px mips one block each, no pixel checksum; decode and patch in place
 
 ## missions-battles
 
@@ -265,6 +271,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[zgr6-terrain-bin-format]] (reference): ZGR6 terrain.bin layout: five LZ4 sections (MIDX/HGHT/NRML/WGHT/PHYM), node tables, per-node encodings.
 - [[zgr6-wght-needs-16-slots]] (lesson): Every WGHT node must carry all 16 slot entries; fewer makes the loader read past the node buffer (access violation on scene load).
 - [[deployment-point-on-civilian-level-crashes-visit]] (lesson): A DeploymentPoint tagged with the civilian level loads in town/castle visits with no siege weapon under it; SetBreachSideDeploymentPoint then throws an NRE at mission start. Deployment placeholders take siege + level_1..3 only.
+- [[terrain-forest-layer-trees-bury-settlements]] (lesson): campaign-map terrain layers with tree meshes grow trees on settlements; clear the layer paint (not only flora.bin) around towns, castles and villages
 
 ## siege-machines
 
@@ -290,6 +297,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[custom-screen-over-campaign-map-pitfalls]] (lesson): A mod screen pushed over MapScreen: VerticalBottomToTop reverses lists, TickEvent is dead while paused, the campaign keeps running under it, and TopScreen is MapScreen is true over menus.
 - [[gauntlet-atlas-rdc-offline-recompile]] (howto): A Gauntlet atlas .rdc is a 0xA5 header + one DXT5 mip; recompile offline by re-encoding changed BC3 blocks and writing xxh64(png) at rdc 0x60 and its one copy in the _tex.tpac
 - [[gauntlet-sprite-atlas-repack-workflow]] (howto): How to add sprites to a Gauntlet atlas tpac: decompose, add PNGs at exact sizes, repack, update SpriteData.
+- [[native-tutorial-boxes-need-storymode-to-start]] (lesson): The native tutorial box system (GauntletTutorialSystem) is only started by StoryMode.GauntletUI; in a campaign where the StoryMode submodules do not run, a mod must call OnInitialize itself or no tutorial box ever shows.
 
 ## war-sails-naval
 
@@ -308,9 +316,11 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[ws-ship-ai-barriers]] (reference): Ships keep AI on deck with a barrier_holder of _barrier_ai_04x04m_nested walls (bo_barrier, ai_limiter, x-centred, rising from origin); hidden only on abandonment; attachment points carry their own connection_barrier that drops while bridged
 - [[ws-ship-ballista-prefab-requirements]] (reference): Entity tree a Ballista/ShipBallista needs (navel, body, skeleton, projectile tagged MissileItemID, leaving-position sibling, Pilot, camera, targeting), axis conventions, hardcoded sounds and damage path
 - [[ws-ship-deck-stairs-need-collision]] (lesson): A ship navmesh ramp to a raised deck needs physics-only bo_editor_cube treads (unit box, z 0..1) under it or agents fall through or stall
+- [[ws-ship-deck-crew-capped-by-spawn-frames]] (lesson): Main-deck crew is min(deck spawn frames, hull main_deck_crew_capacity); a hull value above the prefab's sp_troop_inner/outer_deck count does nothing
 - [[ws-ship-editor-authoring-steps]] (howto): Four ship steps exist only as editor buttons: SaveNavMeshFromLocal (a raw navmesh.bin is not the runtime asset), Volume_generator floaters plus EditorShipPhysics, the Cloth Editor save (ShipClothFixer is not a bake), and the SDF water clip
 - [[ws-ship-navmesh-boarding-face-rules]] (lesson): NavalDLC ship navmesh boarding ids (NMG9 g3, 1..50) must each be on exactly ONE face with at least one unshared edge, and every attachment machine must sit inside the face with its id; split quads are suspected of a native AV in boarding melee; plus general hand-built ship navmesh conformity rules
 - [[ws-ship-rudder-and-burning-prefab]] (reference): ShipControllerMachine prefers a 'controller' child over a tagged rudder, so tiller ships need their own blade driver. ShipBurningSystem needs explicit parent tags, contiguous node indices and BurningSoundNodes
+- [[ws-ship-weapon-must-be-shipballista]] (lesson): A ship weapon must be a ShipBallista - other RangedSiegeWeapons do no hull damage (missile not registered), ignore ship velocity, and NRE MissionShip on direct control (ShipBallistaAI cast)
 - [[ws-ship-upgrade-slot-mechanism]] (reference): How War Sails turns hull slots into prefab children - upgrade_slot tag + hull tag_id key + slot_prefab_child_id, base/platform, XML load ids, culture and AI upgrade rules
 
 ## xml-data
@@ -318,6 +328,7 @@ One durable lesson per note. Grep `**/*.md` for a symptom, API or file name; bro
 - [[gametext-xslt-runs-before-paired-xml]] (lesson): Each registered resource transforms the accumulated XML before its own XML definitions merge; validators must preserve that order.
 
 - [[same-id-xml-objects-merge-by-xsd]] (lesson): From v1.3, same-id objects in two XML files merge element by element per the XSD (unique keys, AlwaysPreferMerge, `_replaceWhileMerging`); v1.2 appended and the last definition won.
+- [[mbproj-xsl-entry-poisons-next-module-merge]] (lesson): A project.mbproj entry naming an .xsl is applied as a transform and merged as XML; the leftover xsl:template nodes crash the next module's merge (KeyNotFoundException in MergeElements) when a game starts, not at launch. Name an empty .xml with the .xsl beside it.
 
 - [[authored-genealogy-cycles-overflow-the-stack]] (incident): A hero listed as his own father in authored XML makes any recursive ancestry walk recurse until a StackOverflow, which .NET cannot catch.
 - [[bannerlord-xml-load-abort-semantics]] (reference): MBObjectManager.LoadXml has no try/catch - one bad node silently kills every object after it in the merged document; classic cause of cascading NREs
