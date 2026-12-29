@@ -221,7 +221,15 @@ teardown. See brain `gabs-debugging/gabp-persistent-relay-for-playtests.md`.
 
 ## Step 5 — Wait for the main menu
 
-Once GABP is connected, poll `bannerlord.core.get_game_state` via
+With the relay running, `scripts/wait_main_menu.py [--pid <game pid>] [--menu-marker <line>]`
+does Steps 4 and 5 in one call (exit 0 = at the menu). It waits for the main-menu screen's
+`<type>::HandleActivate` line in the game's `rgl_log_<pid>.txt` before any GABP call (vanilla's
+`GauntletInitialScreen` by default; take a mod's own screen from its settings skill), then connects the relay once and polls
+`core/get_game_state` until `InitialState`. Through the relay, tool names take a slash
+(`core/get_game_state`); a wrong name returns a bare `null`. Use it in the Linux sandbox, where
+GABS can't attach to a Rider-launched game and port checks always succeed.
+
+Without the relay, once GABP is connected, poll `bannerlord.core.get_game_state` via
 `mcp__bannerlord-game-controller__games_call_tool` until
 `state == "InitialState"` or `state == "main_menu"` (both mean the main menu is ready).
 Use a 15 s timeout per poll. Only take a screenshot if `get_game_state` times out
