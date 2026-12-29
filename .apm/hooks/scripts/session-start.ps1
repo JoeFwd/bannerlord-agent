@@ -1,15 +1,21 @@
-# Native Windows SessionStart hook for Bannerlord mod projects.
+# SessionStart hook for Bannerlord mod projects, on Windows or in a Linux sandbox.
 #
-# Starts every local service Claude Code depends on, all on the Windows host:
+# Starts every local service Claude Code depends on, on the machine the agent runs on:
 #   1. .NET SDK / runtime sanity check
 #   2. Bannerlord-search MCP servers (one per version in .mcp.json) on each entry's --url port
 #   3. JetBrains debugger pause monitor ("jb-debug-bridge") on :7777
 #   4. GABS HTTP server (game-controller MCP backend) on :8080
 #
-# Everything binds Windows localhost directly, so .mcp.json (which points at
-# localhost) needs no changes.
+# Everything binds localhost, so .mcp.json (which points at localhost) needs no
+# changes. In a Linux sandbox the game and Rider stay on the Windows host; the
+# sandbox relays its loopback GABP and Rider ports to the host, so the same
+# localhost URLs work there too.
 
 $ErrorActionPreference = 'Continue'
+
+# Windows PowerShell 5.1 has no $IsWindows; it only runs on Windows.
+$OnWindows = ($PSVersionTable.PSEdition -eq 'Desktop') -or $IsWindows
+$ExeSuffix = if ($OnWindows) { '.exe' } else { '' }
 
 $ProjectDir = $null
 $dir = (Resolve-Path $PSScriptRoot).Path
@@ -23,12 +29,31 @@ while ($dir) {
     $dir = $parent
 }
 if (-not $ProjectDir) {
-    $ProjectDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+    $ProjectDir = (Resolve-Path ([IO.Path]::Combine($PSScriptRoot, '..', '..', '..'))).Path
 }
-$TempDir    = $env:TEMP
-$LogDir     = Join-Path $HOME '.bannerlord-agent\logs'
+$TempDir    = [IO.Path]::GetTempPath()
+$LogDir     = [IO.Path]::Combine($HOME, '.bannerlord-agent', 'logs')
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$ToolsDir   = Join-Path $HOME '.dotnet\tools'
+$ToolsDir   = [IO.Path]::Combine($HOME, '.dotnet', 'tools')
+
+# Starts a server that outlives this hook. On Linux it runs in its own session
+# (setsid), so it survives when Claude Code ends the hook's process group.
+function Start-Background {
+    param([string]$FilePath, [string[]]$ArgumentList = @(), [string]$Log)
+    if ($OnWindows) {
+        $startArgs = @{
+            FilePath               = $FilePath
+            RedirectStandardOutput = $Log
+            RedirectStandardError  = "$Log.err"
+            WindowStyle            = 'Hidden'
+        }
+        if ($ArgumentList.Count -gt 0) { $startArgs.ArgumentList = $ArgumentList }
+        Start-Process @startArgs | Out-Null
+    } else {
+        & bash -c 'log=$1; shift; setsid -f "$@" < /dev/null > "$log" 2> "$log.err"' `
+            start-background $Log $FilePath @ArgumentList
+    }
+}
 
 function Test-PortReady {
     param([int]$Port, [int]$TimeoutMs = 1000)
@@ -79,8 +104,8 @@ if (-not (Test-Path $mcpConfigPath)) {
         Write-Host "WARNING: no bannerlord-search-* servers in .mcp.json."
     } else {
         Write-Host "Bannerlord source versions from .mcp.json: $($versions -join ' ')"
-        $nugetCache = Join-Path $HOME '.nuget\packages\bannerlordsearch.source'
-        $serverExe  = Join-Path $ToolsDir 'BannerlordSearch.Mcp.Server.exe'
+        $nugetCache = [IO.Path]::Combine($HOME, '.nuget', 'packages', 'bannerlordsearch.source')
+        $serverExe  = Join-Path $ToolsDir "BannerlordSearch.Mcp.Server$ExeSuffix"
         $serverPackageId = 'BannerlordSearch.Mcp.Server'
         $serverVersion = '0.2.0'
         $installedServer = (dotnet tool list --global --format json | ConvertFrom-Json).data |
@@ -145,10 +170,9 @@ if (-not (Test-Path $mcpConfigPath)) {
             }
             $log  = Join-Path $LogDir "bannerlord-mcp-server-$v.log"
             $env:BANNERLORD_SOURCE_PATH = $contentPaths[$v]
-            Start-Process -FilePath $serverExe `
+            Start-Background -FilePath $serverExe `
                 -ArgumentList @('--transport', 'streamable-http', '--urls', "http://localhost:$port") `
-                -RedirectStandardOutput $log -RedirectStandardError "$log.err" `
-                -WindowStyle Hidden | Out-Null
+                -Log $log
             Write-Host "BannerlordSearch.Mcp.Server v$v starting on port $port, log: $log"
             $startedPorts += $port
         }
@@ -166,7 +190,7 @@ if (-not (Test-Path $mcpConfigPath)) {
 
 # ── 3. JetBrains Debugger Pause Monitor (jb-debug-bridge, :7777) ───────────────
 $bridgePort   = 7777
-$bridgeExe    = Join-Path $ToolsDir 'jetbrains-debugger-pause-monitor.exe'
+$bridgeExe    = Join-Path $ToolsDir "jetbrains-debugger-pause-monitor$ExeSuffix"
 $bridgeLog    = Join-Path $LogDir 'jb-debug-bridge.log'
 # Same endpoint as the jetbrains-debugger server in .mcp.json. Setting it
 # explicitly also bypasses the per-request project-dir 'jetbrains-mcp-url' lookup.
@@ -174,12 +198,13 @@ $bridgeMcpUrl = if ($env:JETBRAINS_MCP_URL) { $env:JETBRAINS_MCP_URL } else { 'h
 
 if (-not (Test-Path $bridgeExe)) {
     Write-Host "Installing JetBrainsDebuggerPauseMonitor..."
-    dotnet tool install --global JetBrainsDebuggerPauseMonitor --version 1.0.0 | Out-Null
+    # 1.0.0 is gone from nuget.org; take the newest 1.0.x patch.
+    dotnet tool install --global JetBrainsDebuggerPauseMonitor --version '1.0.*' | Out-Null
 }
 
 # Some published builds ship without nlog.config and crash on startup. Provision
 # a minimal one next to the assembly if missing (idempotent, version-agnostic).
-$bridgeDll = Get-ChildItem -Recurse (Join-Path $HOME '.dotnet\tools\.store') `
+$bridgeDll = Get-ChildItem -Recurse (Join-Path $ToolsDir '.store') `
     -Filter 'JetBrainsDebuggerPauseMonitor.dll' -ErrorAction SilentlyContinue |
     Select-Object -First 1
 if ($bridgeDll) {
@@ -208,9 +233,10 @@ if (Test-PortReady -Port $bridgePort) {
     Write-Host "Starting jb-debug-bridge on port $bridgePort..."
     $env:JETBRAINS_MONITOR_PORT = "$bridgePort"
     $env:JETBRAINS_MCP_URL      = $bridgeMcpUrl
-    Start-Process -FilePath $bridgeExe `
-        -RedirectStandardOutput $bridgeLog -RedirectStandardError "$bridgeLog.err" `
-        -WindowStyle Hidden | Out-Null
+    # The monitor targets .NET 8. A Linux sandbox may carry only .NET 10 (the DHI .NET
+    # packages replace each other), so let it run on the newer runtime.
+    if (-not $OnWindows) { $env:DOTNET_ROLL_FORWARD = 'Major' }
+    Start-Background -FilePath $bridgeExe -Log $bridgeLog
     if (Wait-PortReady -Port $bridgePort -Seconds 30) {
         Write-Host "jb-debug-bridge is ready on port $bridgePort."
     } else {
@@ -224,15 +250,13 @@ $gabsExe  = if ($env:GABS_EXE) { $env:GABS_EXE } else { (Get-Command gabs -Error
 if (Test-PortReady -Port $gabsPort) {
     Write-Host "GABS HTTP server already reachable on port $gabsPort — skipping."
 } elseif (-not $gabsExe -or -not (Test-Path $gabsExe)) {
-    Write-Host "WARNING: gabs.exe not found (set GABS_EXE or put gabs on PATH) — game-controller MCP unavailable."
+    Write-Host "WARNING: gabs$ExeSuffix not found (set GABS_EXE or put gabs on PATH) — game-controller MCP unavailable."
 } else {
-    Write-Host "Starting GABS HTTP server on port $gabsPort ($gabsExe), log: $LogDir\gabs.log"
+    $gabsLog = Join-Path $LogDir 'gabs.log'
+    Write-Host "Starting GABS HTTP server on port $gabsPort ($gabsExe), log: $gabsLog"
     Get-Process -Name 'gabs' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 1
-    $gabsLog = Join-Path $LogDir 'gabs.log'
-    Start-Process -FilePath $gabsExe -ArgumentList @('server', '--http', "localhost:$gabsPort") `
-        -RedirectStandardOutput $gabsLog -RedirectStandardError "$gabsLog.err" `
-        -WindowStyle Hidden | Out-Null
+    Start-Background -FilePath $gabsExe -ArgumentList @('server', '--http', "localhost:$gabsPort") -Log $gabsLog
     if (Wait-PortReady -Port $gabsPort -Seconds 30) {
         Write-Host "GABS HTTP server ready on port $gabsPort."
     } else {

@@ -33,6 +33,25 @@ If any of these is missing, stop and tell the user instead of working around it:
 - [GABS](https://github.com/pardeike/GABS) (`$env:GABS_EXE` or `gabs` on PATH) and a
   GABP-enabled build of the game.
 
+### Running in a Linux sandbox
+
+The agent may run in a Linux sandbox while the game and Rider stay on the user's Windows PC
+(check with `$IsLinux` in pwsh, or `uname`). Then:
+
+- GABS, its `~/.gabs` files and the other MCP servers run **in the sandbox**, started by the
+  SessionStart hook. Write `config.json` and `bridge.json` in the sandbox's `~/.gabs`, not on
+  Windows. The game itself gets its port and token from the launch profile's env vars.
+- The sandbox relays its loopback ports 4825-4827 (GABP slots) and 29202 (Rider) to the PC, so
+  `127.0.0.1` URLs work unchanged. Because the relay always listens, a port check from the
+  sandbox can't tell whether a game holds the slot: use `games_status`, or ask the user.
+- Steam and AssertAutoIgnore can't be started from the sandbox. Ask the user to start Steam
+  (and AssertAutoIgnore if they use it) before Step 3.
+- Windows folders are mounted: `Documents\Mount and Blade II Bannerlord` at
+  `/bannerlord-documents`, `C:\ProgramData\Mount and Blade II Bannerlord` at
+  `/bannerlord-programdata`.
+- Run the PowerShell blocks below with `pwsh`; `Join-Path $HOME ".gabs\bannerlord"` needs
+  forward slashes there (`Join-Path $HOME ".gabs/bannerlord"`).
+
 ---
 
 ## Project resolution
@@ -95,7 +114,9 @@ Call `mcp__bannerlord-game-controller__games_status` with `gameId: "bannerlord"`
 
 ## Step 2 — Prepare the GABS files and ensure AssertAutoIgnore is running
 
-These files live on Windows where GABS reads them. Use PowerShell for the setup steps.
+These files live where GABS runs and reads them: on Windows, or in the sandbox (see
+"Running in a Linux sandbox"). Use PowerShell for the setup steps. In the sandbox, skip the
+Steam and AssertAutoIgnore blocks and ask the user instead.
 
 First, ensure Steam is running — Bannerlord requires Steam and will fail without it:
 
@@ -231,7 +252,8 @@ point after connecting, immediately call `mcp__jetbrains-debugger__get_debug_ses
 (50 frames, include variables). Act fast — the JetBrains session closes when the process
 exits and the trace is gone. If the call returns "Session not found", the session is
 already closed; fall back to Bannerlord crash logs at
-`%AppData%\Mount and Blade II Bannerlord\logs\`.
+`%AppData%\Mount and Blade II Bannerlord\logs\`, and to the crash reports under
+`C:\ProgramData\Mount and Blade II Bannerlord` (`/bannerlord-programdata` in the sandbox).
 
 Report to the user:
 - JetBrains debug session ID
