@@ -35,6 +35,18 @@ game, and it can unregister every `bannerlord.*` GABS tool for the whole Claude 
 main conversation included, until the session is restarted. Never edit `.mcp.json` or any
 other file under `~/.gabs/` to "fix" tooling.
 
+## In a Linux sandbox
+
+The game runs on the Windows host, so the PowerShell steps below can't reach it, and the
+`runtime.json` in the sandbox's `~/.gabs` belongs to `gabs_attach.py`'s placeholder process, not
+to the game. Instead:
+
+1. Stop the game through Rider: `mcp__jetbrains-debugger__stop_debug_session` with the game's
+   session id (`list_debug_sessions`). The game's tools then vanish from `games_tool_names`.
+2. Clear the claim with `games_stop` (it stops only the placeholder). Never delete the files.
+3. Relaunch (`bannerlord-gabs-start` Step 3), wait for the main menu, then run
+   `bannerlord-gabs-start/scripts/gabs_attach.py <gameId>`.
+
 ## Steps
 
 ### 1. Read current GABS state

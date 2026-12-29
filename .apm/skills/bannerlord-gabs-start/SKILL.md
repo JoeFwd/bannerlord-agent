@@ -39,8 +39,12 @@ The agent may run in a Linux sandbox while the game and Rider stay on the user's
 (check with `$IsLinux` in pwsh, or `uname`). Then:
 
 - GABS, its `~/.gabs` files and the other MCP servers run **in the sandbox**, started by the
-  SessionStart hook. Write `config.json` and `bridge.json` in the sandbox's `~/.gabs`, not on
-  Windows. The game itself gets its port and token from the launch profile's env vars.
+  SessionStart hook. The game itself gets its port and token from the launch profile's env vars.
+- GABS only attaches to a game it launched (a runtime claim), so `games_connect` alone fails on a
+  Rider-launched game ("no runtime claim", then "stale bridge credential"). Once the game is at
+  the main menu, run `scripts/gabs_attach.py <gameId>` from the project folder instead of Step 2
+  and Step 4. It writes `~/.gabs` from the launch profiles, claims the slot with a placeholder
+  process carrying the profile token, and connects. Rerun it after every relaunch.
 - The sandbox relays its loopback ports 4825-4827 (GABP slots) and 29202 (Rider) to the PC, so
   `127.0.0.1` URLs work unchanged. Because the relay always listens, a port check from the
   sandbox can't tell whether a game holds the slot: use `games_status`, or ask the user.
@@ -66,12 +70,12 @@ The debug run configuration (Step 3) is the user's choice, not the package's:
    `GABP_SERVER_PORT` and load `Bannerlord.GABS`. Match them to the names
    `list_run_configurations` returns; only those names launch.
 2. If the user named a configuration in this request, use it.
-3. Else, if your persistent memory holds the user's chosen configuration and it is still a
-   candidate, use it.
+3. Else, if the `bannerlord-agent-settings` skill names a default configuration and it is
+   still a candidate, use it.
 4. Else, if exactly one candidate exists, use it.
 5. Else ask the user which one to use, listing each candidate with what sets it apart (for
-   example extra modules such as `NavalDLC`). Save the answer to your persistent memory, so
-   later sessions don't ask again. A subagent can't ask: it uses the configuration its brief
+   example extra modules such as `NavalDLC`). Add the answer to the mod's
+   `bannerlord-agent-settings` skill as its default, so later sessions don't ask again. A subagent can't ask: it uses the configuration its brief
    names, or stops and reports the candidates.
 
 Read the `GABP_*` values for Step 2 from the chosen profile. All other steps are
@@ -226,8 +230,8 @@ does Steps 4 and 5 in one call (exit 0 = at the menu). It waits for the main-men
 `<type>::HandleActivate` line in the game's `rgl_log_<pid>.txt` before any GABP call (vanilla's
 `GauntletInitialScreen` by default; take a mod's own screen from its settings skill), then connects the relay once and polls
 `core/get_game_state` until `InitialState`. Through the relay, tool names take a slash
-(`core/get_game_state`); a wrong name returns a bare `null`. Use it in the Linux sandbox, where
-GABS can't attach to a Rider-launched game and port checks always succeed.
+(`core/get_game_state`); a wrong name returns a bare `null`. In the Linux sandbox, where port
+checks always succeed, use its log gate (or the same grep) before `scripts/gabs_attach.py`.
 
 Without the relay, once GABP is connected, poll `bannerlord.core.get_game_state` via
 `mcp__bannerlord-game-controller__games_call_tool` until
