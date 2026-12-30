@@ -86,7 +86,7 @@ dependencies:
         - --no-project
         - apm_modules/JoeFwd/bannerlord-agent/.apm/mcp/mcp-http-stdio-bridge.py
         - --url
-        - http://localhost:64342/stream
+        - http://127.0.0.1:65469/stream
     - name: music-analysis
       registry: false
       transport: stdio

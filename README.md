@@ -51,7 +51,7 @@ The GABS / Rider skills (`bannerlord-gabs-*`, `bannerlord-debug`, the playtester
 |---|---|
 | JetBrains Rider 2026.1+ | runs the mod's debug configuration |
 | [Debugger MCP Server](https://plugins.jetbrains.com/plugin/29233-debugger-mcp-server) Rider plugin | exposes the debugger at `http://127.0.0.1:29202/debugger-mcp/streamable-http` (the `jetbrains-debugger` MCP server and the PreToolUse pause guard use it) |
-| Rider's built-in MCP server (**Settings -> Tools -> MCP Server**, enabled on its default port 64342) | IDE tools (files, search, run configurations) for the `rider` MCP server at `http://127.0.0.1:64342/stream` |
+| Rider's built-in MCP server (**Settings -> Tools -> MCP Server**, enabled on port 65469) | IDE tools (files, search, run configurations) for the `rider` MCP server at `http://127.0.0.1:65469/stream` |
 | [rider-clr-exception-override](https://github.com/JoeFwd/rider-clr-exception-override) Rider plugin | enforces the project's CLR exception breakpoint set, so the debugger stops on real crash exceptions instead of benign first-chance ones |
 | [GABS](https://github.com/pardeike/GABS) + a GABP-enabled game | game control for the `bannerlord-game-controller` MCP server (`GABS_EXE`) |
 | [ButterLib](https://github.com/BUTR/Bannerlord.ButterLib) with `ExceptionHandlerSubSystem Enabled`, `CrashUploader Enabled` and `CrashUploaderSubSystem Enabled` set to `false` in `Documents\Mount and Blade II Bannerlord\Configs\ModSettings\ButterLib\Options.json` | keeps ButterLib's crash window and crash upload out of the way when Rider pauses on an exception |
@@ -86,7 +86,7 @@ That is all. `apm install` writes these MCP servers into `.mcp.json`:
 | `bannerlord-search-1_2_12`, `-1_3_15`, `-1_4_8`, `-1_5_7` | Game source search per version, on ports 5000-5003 (started by the session-start hook) |
 | `bannerlord-game-controller` | GABS, port 8080 |
 | `jetbrains-debugger` | The Rider Debugger MCP plugin, port 29202 |
-| `rider` | Rider's built-in MCP server, port 64342 |
+| `rider` | Rider's built-in MCP server, port 65469 |
 | `music-analysis` | `mcp_local_music_analysis`, run by `uvx` |
 
 APM only deploys MCP servers from packages your `apm.yml` lists directly. If you depend on this
